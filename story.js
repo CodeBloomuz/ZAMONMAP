@@ -1,0 +1,63 @@
+// TARIXIY XARITA va AMIR TEMUR HAYOT YO'LI — ma'lumotlar
+// Chegaralar manbasi: historical-basemaps (A. Ourednik, GPL-3.0). Chegaralar taxminiy.
+
+window.HIST={
+yillar:[
+{y:"bc500",l:"Mil.av. 500",t:"Markaziy Osiyo — Baqtriya, Sug'd va Xorazm — Ahamoniylar (Eron) imperiyasi tarkibida. Xitoyda Chjou davri, Yunonistonda shahar-davlatlar."},
+{y:"bc323",l:"Mil.av. 323",t:"Iskandar Zulqarnayn vafot etgan yil: uning imperiyasi Yunonistondan Hindistongacha cho'zilgan, Sug'diyona va Baqtriya ham shu tarkibda edi."},
+{y:"bc200",l:"Mil.av. 200",t:"Janubda Yunon-Baqtriya podsholigi, shimolda ko'chmanchi saklar. Xitoyda Xan sulolasi hokimiyatga keldi (mil.av. 202)."},
+{y:"bc1",l:"Milodiy davr boshi",t:"Rim imperiyasi va Xan Xitoyi — dunyoning ikki qudratli davlati; ularni Buyuk Ipak yo'li bog'lagan. Markaziy Osiyoda Kushon davlati shakllanmoqda."},
+{y:"200",l:"200-yil",t:"Kushon podsholigi Markaziy Osiyo va Shimoliy Hindistonni birlashtirgan; Termiz atrofida buddizm keng tarqalgan. G'arbda — Rim imperiyasi."},
+{y:"400",l:"400-yil",t:"Rim imperiyasi G'arbiy va Sharqiy qismlarga bo'lingan (395); Eronda Sosoniylar. Markaziy Osiyoga eftaliylar kirib kelmoqda."},
+{y:"600",l:"600-yil",t:"Turk xoqonligi Mo'g'ulistondan Movarounnahrgacha cho'zilgan; Sug'd shaharlari Ipak yo'li savdosi bilan boy."},
+{y:"800",l:"800-yil",t:"Movarounnahr Abbosiylar xalifaligi tarkibida; Bag'dod — ilm markazi, u yerda al-Xorazmiy va al-Farg'oniy ishlagan."},
+{y:"1000",l:"1000-yil",t:"Somoniylar davlati qulagan (999); Movarounnahrda Qoraxoniylar, Xurosonda G'aznaviylar. Beruniy va Ibn Sino shu davrda ijod qilgan."},
+{y:"1200",l:"1200-yil",t:"Xorazmshohlar davlati yuksalmoqda, Movarounnahr Qoraxitoylarga tobe. 1220-yilda Chingizxon bosqini boshlanadi."},
+{y:"1279",l:"1279-yil",t:"Mo'g'ul imperiyasi uluslarga bo'lingan: Movarounnahr — Chig'atoy ulusi, Eron — Elxoniylar, Xitoy — Yuan sulolasi."},
+{y:"1400",l:"1400-yil",t:"Amir Temur davlati eng katta hududga ega bo'lgan davr: Movarounnahrdan Eron, Iroq va Kavkazgacha. Poytaxt — Samarqand."},
+{y:"1600",l:"1600-yil",t:"Buxoro xonligi va Xiva xonligi (manba xaritasida bitta hudud bo'lib ko'rsatilgan); janubda Boburiylar (Hindiston) va Safaviylar (Eron) imperiyalari."},
+{y:"1700",l:"1700-yil",t:"Buxoro va Xiva xonliklari; 1709-yilda Farg'ona vodiysida Qo'qon xonligi tashkil topadi."},
+{y:"1800",l:"1800-yil",t:"Markaziy Osiyoda uch davlat: Buxoro amirligi, Xiva va Qo'qon xonliklari."},
+{y:"1880",l:"1880-yil",t:"Rossiya imperiyasi Turkiston general-gubernatorligini tuzgan (1867), Qo'qon xonligi tugatilgan (1876); Buxoro va Xiva — Rossiya protektorati."},
+{y:"1914",l:"1914-yil",t:"Birinchi jahon urushi boshlandi. Turkiston Rossiya imperiyasi tarkibida."},
+{y:"1938",l:"1938-yil",t:"SSSR tarkibida O'zbekiston SSR (1924-yildan); poytaxt 1930-yildan — Toshkent."},
+{y:"1945",l:"1945-yil",t:"Ikkinchi jahon urushi tugadi; dunyoning siyosiy xaritasi qayta shakllandi."},
+{y:"now",l:"Bugun",t:"1991-yilda SSSR parchalanib, O'zbekiston mustaqil davlatga aylandi. Hozirgi chegaralar."}],
+// Manba xaritasidagi Markaziy Osiyo bo'yicha noaniq nomlarni tuzatish
+ov:{"1600":{"Khiva Khanate":"Buxoro va Xiva xonliklari"},"1700":{"Khiva Khanate":"Buxoro va Xiva xonliklari"},"1800":{"central Asian khanates":"Buxoro amirligi, Xiva va Qo'qon xonliklari"}},
+tr:{"Achaemenid Empire":"Ahamoniylar imperiyasi","Empire of Alexander":"Iskandar imperiyasi","Seleucid Kingdom":"Salavkiylar davlati","Bactria":"Yunon-Baqtriya podsholigi","Parthia":"Parfiya","Parthian Empire":"Parfiya imperiyasi","Sasanian Empire":"Sosoniylar davlati","Sasanian dependencies":"Sosoniylarga tobe yerlar","Yuezhi":"Yuechjilar (kushonlar ajdodlari)","Saka Kingdom":"Saklar podsholigi","Scythians":"Skiflar (saklar)","Xiongnu":"Xunnlar","Southern Xiongnu":"Janubiy xunnlar","Han":"Xan","Han Empire":"Xan imperiyasi","Qin":"Sin davlati","Zhou states":"Chjou davlatlari","Hunnic Empire":"Xunnlar imperiyasi","Göktürks":"Turk xoqonligi","Tang Empire":"Tan imperiyasi","Sui Empire":"Suy imperiyasi","Song Empire":"Sun imperiyasi","Liao":"Lyao davlati","Jin":"Szin davlati","Xixia":"G'arbiy Sya","Abbasid Caliphate":"Abbosiylar xalifaligi","Fatimid Caliphate":"Fotimiylar xalifaligi","Byzantine Empire":"Vizantiya","Eastern Roman Empire":"Sharqiy Rim imperiyasi","Western Roman Empire":"G'arbiy Rim imperiyasi","Roman Empire":"Rim imperiyasi","Holy Roman Empire":"Muqaddas Rim imperiyasi","Carolingian Empire":"Karolinglar imperiyasi","Khazars":"Xazar xoqonligi","Tibetan Empire":"Tibet imperiyasi","Tibet":"Tibet","Uyghurs":"Uyg'urlar","Ghaznavid Emirate":"G'aznaviylar davlati","Kara Khitai Khaganate":"Qoraxitoylar davlati","Khwarazmian dynasty":"Xorazmshohlar davlati","Seljuk Caliphate":"Saljuqiylar davlati","Buyid Emirate":"Buvayhiylar","Buyid dynasty":"Buvayhiylar","Buwayhid Emirates":"Buvayhiylar","Mongol Empire":"Mo'g'ullar imperiyasi","Great Khanate":"Buyuk xonlik (Yuan)","Chagatai Khanate":"Chig'atoy ulusi","Golden Horde":"Oltin O'rda","Khanate of the Golden Horde":"Oltin O'rda","White Horde":"Oq O'rda","Blue Horde":"Ko'k O'rda","Ilkhanate":"Elxoniylar davlati","Timurid Empire":"Temuriylar davlati","Timurid Emirates":"Temuriylar amirliklari","Mamluke Sultanate":"Mamluklar sultonligi","Ottoman Empire":"Usmonlilar imperiyasi","Safavid Empire":"Safaviylar davlati","Mughal Empire":"Boburiylar imperiyasi","Bokhara Khanate":"Buxoro xonligi","Khiva Khanate":"Xiva xonligi","Quazaq Khanate":"Qozoq xonligi","Nogai Horde":"No'g'ay O'rdasi","Khanate of Sibir":"Sibir xonligi","Crimean Khanate":"Qrim xonligi","Oirat Confederation":"Oyrotlar ittifoqi","Ming Chinese Empire":"Min imperiyasi","Qing Empire":"Sin (manjur) imperiyasi","Manchu Empire":"Manjur imperiyasi","Russian Empire":"Rossiya imperiyasi","Tsardom of Muscovy":"Moskva podsholigi","USSR":"SSSR","Persia":"Eron","Afghanistan":"Afg'oniston","British Raj":"Britaniya Hindistoni","China":"Xitoy","Mongolia":"Mo'g'uliston","Sultanate of Delhi":"Dehli sultonligi","Gupta Empire":"Guptalar imperiyasi","Mauryan Empire":"Mauryalar imperiyasi","Kyivan Rus":"Kiyev Rusi","Ptolemaic Kingdom":"Ptolemeylar podsholigi","Kingdom of Georgia":"Gruziya podsholigi","Georgia":"Gruziya","Armenia":"Armaniston","central Asian khanates":"Markaziy Osiyo xonliklari","Emirate of the White Sheep Turks":"Oqqo'yunlilar","Carthage":"Karfagen","Carthaginian Empire":"Karfagen","Egypt":"Misr","Kingdom of France":"Fransiya qirolligi","France":"Fransiya","England":"Angliya","Spain":"Ispaniya","Portugal":"Portugaliya","Aztec Empire":"Asteklar imperiyasi","Inca Empire":"Inklar imperiyasi","Mali":"Mali","Songhai":"Songay","Austrian Empire":"Avstriya imperiyasi","Austro-Hungarian Empire":"Avstriya-Vengriya","Austria Hungary":"Avstriya-Vengriya","German Empire":"Germaniya imperiyasi","Germany":"Germaniya","Prussia":"Prussiya","Poland-Lithuania":"Polsha-Litva","Sweden":"Shvetsiya","Empire of Japan":"Yaponiya imperiyasi","Japan":"Yaponiya","Korea":"Koreya","Ethiopia":"Efiopiya","Arabia":"Arabiston","Khmer Empire":"Kxmer imperiyasi","United Kingdom of Great Britain and Ireland":"Buyuk Britaniya","United States of America":"AQSh","Brazil":"Braziliya","Canada":"Kanada","Mexico":"Meksika","Argentina":"Argentina","India":"Hindiston","Turkey":"Turkiya","Iran":"Eron","Iraq":"Iroq","Saudi Arabia":"Saudiya Arabistoni","Italy":"Italiya","Russia":"Rossiya","Uzbekistan":"O'zbekiston","Kazakhstan":"Qozog'iston","Turkmenistan":"Turkmaniston","Tajikistan":"Tojikiston","Kyrgyzstan":"Qirg'iziston","Pakistan":"Pokiston","Australia":"Avstraliya","Kingdom of Hungary":"Vengriya qirolligi","Novgorod":"Novgorod","Venice":"Venetsiya","Kalmar Union":"Kalmar ittifoqi","Teutonic Knights":"Tevton ordeni","Bulgar Khanate":"Bulg'or xonligi","Volga Bulgars":"Volga bulg'orlari","United States":"AQSh","Denmark":"Daniya","Norway":"Norvegiya","Finland":"Finlandiya","Greenland":"Grenlandiya","Siberians":"Sibir xalqlari"}
+};
+
+window.TEMUR={
+nom:"Amir Temur",yil:"1336–1405",un:"Sohibqiron, Temuriylar davlati asoschisi",
+f:[["To'liq ismi","Amir Temur ibn Amir Tarag'ay (Barlos qabilasidan)"],["Tug'ilgan","1336-yil 9-aprel, Kesh (Shahrisabz) yaqinidagi Xo'ja Ilg'or qishlog'i"],["Hukmronligi","1370–1405"],["Poytaxti","Samarqand"],["Unvonlari","Sohibqiron; Ko'ragon (Chingiziy malika Saroy Mulk xonimga uylangani uchun)"],["O'g'illari","Jahongir, Umarshayx, Mironshoh, Shohrux"],["Mashhur avlodlari","Mirzo Ulug'bek (nabirasi), Husayn Boyqaro, Zahiriddin Muhammad Bobur"],["Vafoti","1405-yil 18-fevral, O'tror; Samarqanddagi Go'ri Amir maqbarasiga dafn etilgan"]],
+tur:{tug:["Tug'ilishi","#1f9d55"],hok:["Hokimiyat","#c98a12"],yur:["Yurish","#1f5fb8"],jang:["Jang","#c8372d"],qur:["Bunyodkorlik","#127c74"],vaf:["Vafoti","#3a3a3a"]},
+// [sana, tur, joy, sarlavha, tavsif, kenglik, uzunlik, rasm]
+yol:[
+["1336-yil 9-aprel","tug","Xo'ja Ilg'or, Kesh yaqini","Tug'ilishi","Barlos qabilasi beklaridan Amir Tarag'ay oilasida tug'ildi.",38.99,66.75,"hukm"],
+["1360–1361","hok","Kesh (Shahrisabz)","Kesh hokimi","Mo'g'uliston xoni Tug'luq Temur Movarounnahrga kelganda Temur unga xizmatga o'tib, Kesh viloyatini boshqarishni qo'lga oldi.",39.055,66.83,"peshtoq"],
+["1363 (taxm.)","jang","Seyiston","Yaralanishi","Amir Husayn bilan ittifoqda kurashdi; Seyistondagi jangda o'ng qo'li va oyog'idan yaralandi. «Temurlang» (cho'loq Temur) laqabi shundan kelib chiqqan.",31.0,61.8,"jang"],
+["1365-yil","jang","Toshkent va Chinoz oralig'i","«Loy jangi»","Temur va Amir Husayn Mo'g'uliston xoni Ilyosxo'jaga yutqazdi — Temurning kam sonli mag'lubiyatlaridan biri.",40.95,69.0,"jang"],
+["1370-yil aprel","hok","Balx","Balx qurultoyi","Amir Husayn mag'lub etildi; qurultoyda Temur Movarounnahr hukmdori deb e'lon qilindi va Samarqandni poytaxt qildi.",36.76,66.90,"hukm"],
+["1372–1388","yur","Urganch","Xorazm yurishlari","Xorazmga besh marta yurish qildi; Xorazm Temur davlatiga qo'shib olindi.",42.33,59.15,"qala"],
+["1381-yil","yur","Hirot","Hirotning olinishi","Kartlar sulolasi qo'l ostidagi Hirotni egallab, Xurosonni bo'ysundirishni boshladi.",34.35,62.20,"qala"],
+["1386–1388","yur","Tabriz","«Uch yillik yurish»","Eron, Ozarbayjon va Kavkazga yurish; 1386-yilda Tbilisi egallandi.",38.08,46.29,"karvon"],
+["1391-yil 18-iyun","jang","Qunduzcha daryosi (Volga bo'yi)","Qunduzcha jangi","Oltin O'rda xoni To'xtamish qo'shinini yengdi.",53.8,50.9,"jang"],
+["1392–1396","yur","Bag'dod","«Besh yillik yurish»","G'arbiy Eron, Iroq va Kavkaz bo'ysundirildi; 1393-yilda Bag'dod egallandi.",33.31,44.36,"karvon"],
+["1395-yil 15-aprel","jang","Terek daryosi","Terek jangi","To'xtamish uzil-kesil mag'lub bo'ldi; Oltin O'rda shaharlari, jumladan Saroy-Berka vayron qilindi.",43.6,45.2,"jang"],
+["1398-yil 17-dekabr","jang","Dehli","Hindiston yurishi","Dehli yonidagi jangda Tug'luqiylar sultoni qo'shinini yengib, Dehlini egalladi.",28.61,77.21,"jang"],
+["1399-yil","qur","Samarqand","Bibixonim masjidi","Hindistondan qaytib, Samarqandda ulkan jome masjidi qurilishini boshlatdi.",39.661,66.979,"masjid"],
+["1400-yil","yur","Halab (Aleppo)","«Yetti yillik yurish»","1399–1404-yillardagi so'nggi katta yurish boshlandi; Suriyada Halab egallandi.",36.20,37.16,"karvon"],
+["1401-yil","yur","Damashq","Damashq va Ibn Xaldun","Damashq egallandi; shu yerda buyuk tarixchi Ibn Xaldun bilan uchrashib suhbatlashdi.",33.51,36.29,"hujjat"],
+["1402-yil 28-iyul","jang","Anqara","Anqara jangi","Usmonli sulton Boyazid I Yildirim qo'shinini yengib, sultonni asir oldi.",40.0,33.0,"jang"],
+["1402-yil dekabr","jang","Izmir (Smirna)","Smirnaning olinishi","Rodos ritsarlari qo'lidagi Smirna qal'asini egalladi.",38.42,27.14,"qala"],
+["1404-yil","hok","Samarqand","Klavixo elchiligi","Samarqandga qaytdi; Kastiliya qiroli Genrix III elchisi Rui Gonsales de Klavixoni qabul qildi. Klavixo Samarqand haqida mashhur kundalik yozib qoldirgan.",39.65,66.95,"registon"],
+["1405-yil 18-fevral","vaf","O'tror","Vafoti","1404-yil oxirida boshlangan Xitoy yurishi yo'lida, O'trorda vafot etdi.",42.85,68.30,"maqbara"],
+["1405-yil","vaf","Samarqand","Go'ri Amir","Samarqanddagi Go'ri Amir maqbarasiga dafn etildi.",39.648,66.969,"maqbara"]],
+bil:["1941-yilda antropolog M. Gerasimov Go'ri Amirdagi qabrni ochib, Temurning qiyofasini suyaklari asosida tikladi; o'ng oyog'i va qo'lidagi jarohatlar tasdiqlandi.",
+"Ispan elchisi Klavixoning kundaligi Temur saroyi va Samarqand hayotini tasvirlagan eng muhim yevropa manbalaridan biri.",
+"Temurning avlodi Bobur 1526-yilda Hindistonda Boburiylar sulolasiga asos solgan."],
+video:[["«Temur» — o'zbek badiiy filmi (2018)","https://www.youtube.com/watch?v=2JJNwqaDQ94"],
+["Amir Temur haqida 10 haqiqat (o'zbek tilida)","https://www.youtube.com/watch?v=gy9ZBPjsPy8"],
+["History vs. Tamerlane the Conqueror — TED-Ed (inglizcha)","https://www.youtube.com/watch?v=0yL102ubTiw"]]
+};

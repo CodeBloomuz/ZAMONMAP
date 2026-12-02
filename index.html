@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zamon Map — har bir joyning o‘z zamoni bor</title>
+<link rel="artifact-thumbnail" href="thumb.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Philosopher:wght@700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="leaflet.css">
+<link rel="preload" as="image" href="flags.webp">
+<style>
+/* VOICE: maktab atlasi — jonli, aniq, o'quvchiga do'stona
+   IDEA: Samarqand koshinlari bilan bezatilgan sinf devoridagi xarita
+   PICTURE: butun ekranni egallagan dunyo xaritasi, bayroqlar, davr ranglaridagi voqea belgilari, Ipak yo'li
+   COLOUR and TYPE: chuqur feruza dengiz, qum rang quruqlik, feruza koshin davlatlar, anor qizil; Philosopher + Nunito Sans
+   LAYOUT: butun ekran — xarita; ustida suzuvchi navigatsiya, bosilganda o'ngdan chiqadigan varaq, tarix rejimida pastda vaqt chizig'i */
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfaf6,#111617);--ink:light-dark(#14201f,#ecebe4);--mute:light-dark(#56625f,#a3aeac);
+--line:light-dark(#e2ddd0,#2a3335);--card:light-dark(#ffffff,#182022);--soft:light-dark(#e6f4f2,#13312f);
+--tile:light-dark(#127c74,#3cc2b6);--pom:#c8372d;--sea:light-dark(#0e4d57,#0a2a30);--gold:#f2b134}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+h1,h2,h3{font-family:Philosopher,Georgia,serif;line-height:1.1;margin:0;text-wrap:balance}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.leaflet-interactive:focus{outline:none}
+.zlow .slabel.minor{display:none}
+a{color:var(--tile)}
+
+body{display:block;overflow:hidden}
+.btn{height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--gold);color:#1d1a10;font-weight:800;cursor:pointer}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);font-weight:700}
+.btn:hover{filter:brightness(1.07)}
+#map{position:fixed;inset:0;background:var(--sea)}
+.leaflet-container{background:var(--sea);font:inherit}
+.status{position:absolute;inset:0;display:grid;place-items:center;color:#d8efec;z-index:500;font-weight:600;pointer-events:none}
+.glass{background:color-mix(in srgb,var(--card) 90%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 8px 28px #00000038;border:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.top{position:fixed;z-index:1000;top:12px;left:12px;right:12px;display:flex;gap:10px;align-items:center;pointer-events:none}
+.top>*{pointer-events:auto}
+.brand{border-radius:14px;padding:0 16px;height:48px;display:flex;align-items:center;font:700 23px/1 Philosopher,serif;white-space:nowrap}
+.brand span{color:var(--tile);margin-left:6px}
+.seg{display:flex;gap:4px;padding:4px;border-radius:14px;margin:0 auto;overflow-x:auto;scrollbar-width:none}
+.seg::-webkit-scrollbar{display:none}
+.seg button{flex:none;border:0;background:none;border-radius:10px;padding:0 14px;height:40px;font-weight:800;cursor:pointer;white-space:nowrap;color:var(--ink)}
+.seg button:hover{background:var(--soft)}
+.seg button[aria-pressed=true]{background:var(--sea);color:#fff}
+.srch input{height:48px;border-radius:14px;padding:0 14px;font-size:16px;width:min(270px,26vw);color:var(--ink)}
+.hbtn{width:48px;height:48px;border-radius:14px;font:800 20px Philosopher,serif;cursor:pointer;color:var(--ink)}
+#sheet{position:fixed;z-index:1001;top:76px;right:12px;bottom:12px;width:min(420px,calc(100vw - 24px));border-radius:22px;overflow:hidden;transform:translateX(calc(100% + 40px));transition:transform .32s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column}
+#sheet.open{transform:none}
+#panel{overflow-y:auto;padding:18px 20px 30px;flex:1;overscroll-behavior:contain}
+.grip{display:none;position:absolute;top:0;left:50%;transform:translateX(-50%);width:90px;height:22px;border:0;background:none;cursor:pointer;z-index:2}
+.grip::after{content:"";display:block;width:44px;height:5px;border-radius:9px;background:var(--mute);opacity:.5;margin:8px auto 0}
+#sheet .x{position:absolute;top:10px;right:12px;width:40px;height:40px;border-radius:50%;border:0;background:var(--soft);color:var(--ink);font-size:24px;line-height:1;cursor:pointer;z-index:2}
+#panel h2{font-size:30px;margin:2px 44px 4px 0}
+#panel h3{font-size:20px;margin:22px 0 10px}
+#dock{position:fixed;z-index:1000;left:50%;transform:translateX(-50%);bottom:14px;width:min(940px,calc(100vw - 24px));border-radius:20px;padding:12px 16px 10px;transition:left .3s,width .3s}
+#dock[hidden]{display:none}
+.dk-top{display:flex;gap:14px;align-items:center}
+#dock .yearbig{margin:0;font-size:32px;white-space:nowrap;min-width:5.6em}
+#hcap{margin:0;font-size:14px;line-height:1.4;color:var(--mute);flex:1}
+.dk-row{display:flex;gap:8px;align-items:center;margin-top:4px;flex-wrap:wrap}
+.rng{flex:1 1 260px;min-width:0}.rng input{width:100%}
+.dk-row .btn{height:40px}
+.ticks{display:flex;justify-content:space-between;font-size:10px;color:var(--mute);margin:-6px 0 0}
+.chips.scrollx{flex-wrap:nowrap;overflow-x:auto;padding:4px 0 2px;scrollbar-width:thin}
+.scrollx button{flex:none;min-height:34px;padding:4px 10px;font-size:13px}
+.welcome{position:fixed;z-index:999;left:12px;top:76px;width:min(340px,calc(100vw - 24px));border-radius:18px;padding:14px 16px;font-size:15px;line-height:1.5}
+.welcome b{font:700 19px Philosopher,serif;display:block;margin-bottom:4px}
+.welcome .row{margin:10px 0 0}
+.welcome .btn{height:38px;font-size:14px}
+.sheet-open .welcome{display:none}
+.face{display:flex;flex-direction:column;align-items:center;gap:3px;animation:pop .4s both;animation-delay:var(--d)}
+.face .ava{width:54px;height:54px;font-size:19px;border:3px solid #fff;box-shadow:0 4px 12px #0007;cursor:pointer;transition:transform .15s}
+.face:hover .ava{transform:scale(1.12)}
+.face .ava i{width:20px;height:20px;right:-5px;bottom:-5px}.face .ava i svg{width:13px;height:13px}
+.face>span:last-child{font:800 11px/1.15 "Nunito Sans",sans-serif;color:#fff;text-align:center;text-shadow:0 1px 3px #000,0 0 8px #000;max-width:74px}
+.hface .ava{width:42px;height:42px;font-size:15px;border-width:2px}
+.facei,.stem{background:none;border:0}
+.stem i{display:block;width:14px;height:14px;border-radius:50%;background:var(--gold);border:3px solid #fff;box-shadow:0 0 0 5px #f2b13466}
+@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.5)}to{opacity:1;transform:none}}
+.pc-head{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:center;margin-top:4px}
+.pc-head .ava{width:96px;height:96px;font-size:34px}
+.pc-head .ava i{width:30px;height:30px}.pc-head .ava i svg{width:19px;height:19px}
+.pc-head h2{font-size:28px!important;margin-right:40px!important}
+.bio{font-size:16px;line-height:1.6;margin:12px 0 0}
+.mini{list-style:none;margin:0;padding:0 0 0 20px;border-left:3px solid var(--line)}
+.mini li{position:relative;padding:3px 0 10px;font-size:15px}
+.mini li::before{content:"";position:absolute;left:-29px;top:7px;width:14px;height:14px;border-radius:50%;background:var(--c);border:3px solid var(--card)}
+.mini small{font-weight:800;color:var(--c);font-size:13px}
+.pname{all:unset;cursor:pointer;font-weight:800;font-size:17px;line-height:1.3;display:block}
+.pname:hover,.pname:focus-visible{color:var(--tile);text-decoration:underline}
+.demo{height:48px;border:0;border-radius:14px;padding:0 16px;background:var(--gold);color:#1d1a10;font-weight:800;cursor:pointer;box-shadow:0 8px 28px #00000038;white-space:nowrap}
+.hbtn#scriptBtn{font:800 15px "Nunito Sans",sans-serif}
+.tourcap{position:fixed;z-index:1002;left:12px;right:12px;margin:0 auto;width:fit-content;top:78px;border-radius:16px;padding:12px 18px;font:700 18px/1.35 Philosopher,serif;max-width:min(720px,calc(100vw - 24px));display:flex;gap:12px;align-items:center;animation:pop .35s both}
+@media(min-width:861px){.sheet-open .tourcap{right:444px}}
+.tourcap i{width:12px;height:12px;border-radius:50%;background:var(--pom);flex:none;animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.25}}
+.chat{display:grid;gap:8px;margin-bottom:10px}
+.msg{padding:10px 12px;border-radius:14px;font-size:15px;line-height:1.5;white-space:pre-wrap;max-width:92%}
+.msg.me{background:var(--sea);color:#fff;justify-self:end;border-bottom-right-radius:4px}
+.msg.ai{background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px}
+.msg em{display:block;color:var(--pom);font-style:normal;font-weight:700}
+.askf{display:flex;gap:8px;margin-top:10px}
+.askf input{flex:1;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 12px;font-size:16px}
+.trbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:15px;white-space:pre-wrap;margin-top:8px}
+.srcl{margin:0;padding-left:18px;font-size:14px;color:var(--mute)}
+.cmp{height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 8px;font-size:14px}
+@media(max-width:860px){.brand{display:none!important}.srch{order:0}.demo{height:44px;padding:0 12px;font-size:14px}.tourcap{top:122px;bottom:auto;font-size:15px}}
+@media(min-width:861px){.sheet-open #dock{left:calc((100vw - 444px)/2);width:min(860px,calc(100vw - 468px))}}
+.meta{color:var(--mute);margin:0 0 6px;font-size:15px}
+.crumb{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.crumb button{background:none;border:0;padding:6px 0;color:var(--tile);font-weight:800;cursor:pointer;min-height:44px}
+.hint{background:var(--soft);border-radius:12px;padding:12px 14px;margin:12px 0;font-size:15px}
+.hint b:first-child{color:var(--tile)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:7px 12px;cursor:pointer;font-size:14px;min-height:40px;display:inline-flex;align-items:center;gap:6px}
+.chips button:hover{border-color:var(--tile);color:var(--tile)}
+#eras button[aria-pressed=false]{opacity:.45}
+.chips button[data-cat][aria-pressed=true]{background:var(--tile);border-color:var(--tile);color:#fff}
+.flg{display:inline-block;flex:none;background:#fff url(flags.webp) no-repeat;background-size:1600% 1500%;aspect-ratio:4/3}
+.chips .flg{width:20px;height:15px;border-radius:2px;box-shadow:0 0 0 1px #0002}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+
+.head{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;margin-top:4px}
+.flag{width:84px;height:63px;border-radius:6px;box-shadow:0 2px 10px #0003,0 0 0 1px #0002}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:14px 0}
+.facts div{background:var(--card);padding:9px 12px}
+.facts small{display:block;color:var(--mute);font-size:13px}
+.facts span{font-weight:700;font-size:15px}
+.facts .num{font-variant-numeric:tabular-nums;white-space:nowrap}
+
+ol.list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.list li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.list b{display:block;font-size:17px;line-height:1.3}
+.yrs{display:inline-block;font-size:13px;font-weight:800;color:var(--tile);white-space:nowrap}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:99px;margin-left:6px;background:var(--soft);color:var(--tile);white-space:nowrap}
+.list p{margin:3px 0 0;font-size:15px;color:var(--mute)}
+.wiki{font-size:13px;font-weight:700;text-decoration:none;display:inline-block;margin-top:4px}
+.ev{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;cursor:pointer;text-align:start;width:100%;border:0;background:none;padding:0}
+.ev:hover b{color:var(--pom)}
+.badge{width:30px;height:30px;border-radius:50%;color:#fff;display:grid;place-items:center;font-weight:800;font-size:14px}
+.list li.on{border-color:var(--pom);box-shadow:0 0 0 2px #c8372d33}
+.note{font-size:13px;color:var(--mute);margin-top:18px}
+.stats{display:flex;gap:18px;flex-wrap:wrap;margin:14px 0}
+.stats div{font-size:14px;color:var(--mute)}.stats strong{display:block;font:700 30px/1 Philosopher,serif;color:var(--ink)}
+.did{border-left:4px solid var(--gold);background:var(--card);border-radius:0 12px 12px 0;padding:10px 14px;margin:14px 0;font-size:15px}
+.did b{display:block;font-family:Philosopher,serif;font-size:17px}
+.did button{background:none;border:0;color:var(--tile);font-weight:800;cursor:pointer;padding:6px 0 0;min-height:32px}
+.bar{display:flex;height:14px;border-radius:99px;overflow:hidden;margin:6px 0 8px}
+.bar span{display:block;height:100%}
+
+.pin{background:none;border:0}
+.pin span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;color:#fff;font:800 13px "Nunito Sans",sans-serif;border:2px solid #fff;box-shadow:0 2px 6px #0006;transition:transform .15s}
+.pin:hover span{transform:scale(1.25)}
+.rlabel{background:none;border:0;box-shadow:none;color:#10302d;font:800 12px "Nunito Sans",sans-serif;text-shadow:0 0 3px #fff,0 0 3px #fff}
+.rlabel::before,.slabel::before{display:none}
+.slabel{background:#3b2a08d0;border:0;color:#ffe3a3;font:700 11px "Nunito Sans",sans-serif;border-radius:6px;padding:1px 6px;box-shadow:none}
+.leaflet-tooltip.tt{font:600 14px "Nunito Sans",sans-serif;border-radius:8px}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--card);color:var(--ink)}
+.leaflet-popup-content{margin:12px 14px;max-width:260px}
+.pop small{font-weight:800;font-size:13px}
+.pop b{display:block;font:700 17px/1.2 Philosopher,serif;margin:2px 0 4px}
+.pop p{margin:0;font-size:14px;line-height:1.45}
+.pop button{margin-top:8px;border:0;background:var(--tile);color:#fff;border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer}
+.legend{background:var(--card);color:var(--ink);border-radius:10px;padding:8px 10px;font-size:13px;box-shadow:0 2px 8px #0004;line-height:1.7}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+.score{display:flex;justify-content:space-between;font-weight:800;color:var(--tile);font-size:14px}
+.res{margin-top:12px;padding:10px 12px;border-radius:10px;font-weight:600}
+.res.ok{background:#1f9d5522;color:light-dark(#11663a,#7be0a6)}.res.bad{background:#c8372d22;color:light-dark(#9b231b,#ff9c93)}
+.modes{display:grid;gap:10px}
+.modes button{text-align:start;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px 14px;cursor:pointer}
+.modes button:hover{border-color:var(--tile)}
+.modes b{display:block;font:700 18px Philosopher,serif}
+.modes span{font-size:14px;color:var(--mute)}
+
+.ill{display:block;border-radius:12px;overflow:hidden;aspect-ratio:16/9;background:var(--soft);box-shadow:0 0 0 1px var(--line)}
+.ill svg,.ill img{width:100%;height:100%;display:block;object-fit:cover}
+.hero{margin:0 0 14px}
+.evrow{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:10px;align-items:start}
+.thumb{width:104px;border-radius:8px}
+.pop .ill{margin:-2px 0 8px;border-radius:8px;width:240px}
+.prow{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:start}
+.ava{width:56px;height:56px;border-radius:50%;background:var(--c);color:#fff;position:relative;display:grid;place-items:center;font:700 20px Philosopher,serif;object-fit:cover}
+.ava i{position:absolute;right:-3px;bottom:-3px;width:24px;height:24px;border-radius:50%;background:#fff;color:var(--c);display:grid;place-items:center;box-shadow:0 1px 3px #0003}
+.ava i svg{width:16px;height:16px;fill:currentColor}
+img.ava{background:var(--soft)}
+.uprow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.up{border:1px dashed var(--tile);background:none;color:var(--tile);border-radius:8px;padding:5px 10px;font-size:13px;font-weight:700;cursor:pointer;min-height:34px}
+.up.del{border-color:var(--pom);color:var(--pom)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;z-index:2000;max-width:90vw}
+.qava{display:flex;justify-content:center;margin:8px 0}
+.qava .ava{width:110px;height:110px;font-size:40px}
+.yearbig{font:700 clamp(36px,5vw,52px)/1 Philosopher,serif;color:var(--tile);margin:10px 0 6px;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--tile);height:32px}
+.ends{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:-4px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;align-items:center}
+.chk{display:flex;gap:8px;align-items:center;font-size:15px;min-height:44px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--tile)}
+.lnk{border:0;background:var(--tile);color:#fff;border-radius:8px;padding:6px 12px;font-size:13px;font-weight:800;cursor:pointer;margin-top:8px;min-height:34px}
+.vid{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:center;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:8px}
+.vid:hover{border-color:#e62117}
+.vid i{width:72px;height:50px;border-radius:10px;background:#e62117;display:grid;place-items:center}
+.vid i::after{content:"";border-left:16px solid #fff;border-top:10px solid transparent;border-bottom:10px solid transparent;margin-left:4px}
+.vid b{font-size:15px;line-height:1.3;display:block}.vid small{color:var(--mute)}
+.tlg{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:var(--mute);margin:8px 0}
+.tlg span{display:inline-flex;align-items:center;gap:5px}
+@media(max-width:1100px){.brand span{display:none}.srch input{width:180px}}
+.nolegend .legend{display:none}
+@media(max-width:860px){.top{flex-wrap:wrap;gap:8px}.brand{height:44px;font-size:19px;padding:0 12px}.brand span{display:inline}.srch{flex:1}.srch input{width:100%;height:44px}.hbtn{width:44px;height:44px}
+ .seg{order:3;width:100%;margin:0}
+ #sheet{top:auto;left:0;right:0;bottom:0;width:100%;height:46vh;transition:transform .32s cubic-bezier(.2,.8,.2,1),height .3s;border-radius:22px 22px 0 0;transform:translateY(105%)}
+ #sheet.open{transform:none}
+ #sheet.full{height:88vh}
+ .grip{display:block!important}
+ .face .ava{width:44px;height:44px;font-size:16px}
+ .welcome{top:auto;bottom:14px}
+ #dock{bottom:8px;padding:10px 12px}.ticks,#hcap{display:none}#dock .yearbig{font-size:26px;min-width:0;flex:none}.aticks,.anote{display:none!important}#abars{height:30px}#abars i{width:11px}#acap{font-size:13px;margin:0}
+ .sheet-open #dock{display:none}
+ .leaflet-control-attribution{font-size:10px}.legend{display:none}}
+@media(prefers-reduced-motion:reduce){.pin span{transition:none}}
+.aryr{transition:opacity .55s ease}
+.aticks{display:flex;justify-content:space-between;font-size:10.5px}
+.abars-wrap{display:flex;gap:12px;align-items:flex-end;margin-top:8px}
+#abars{display:flex;align-items:flex-end;gap:4px;height:46px;flex:none}
+#abars i{display:block;width:14px;background:#9cc3e0;border-radius:3px 3px 0 0;cursor:pointer;transition:background .3s}
+#abars i.on{background:#1d5fa8}
+#aarea{font-size:14px}.anote{display:block;opacity:.7;font-size:11px;line-height:1.3;margin-top:2px}
+.gal{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;margin:8px 0 4px;scroll-snap-type:x mandatory}
+.gal-i{flex:none;width:118px;border:0;padding:0;background:none;cursor:pointer;text-align:left;scroll-snap-align:start}
+.gal-i img{width:118px;height:78px;object-fit:cover;border-radius:8px;display:block;box-shadow:0 0 0 1px var(--line);transition:transform .2s}
+.gal-i:hover img{transform:scale(1.04)}
+.gal-i span{display:block;font-size:11.5px;line-height:1.25;margin-top:4px;color:var(--mute);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ill img[data-zoom]{cursor:zoom-in}
+.lbx{position:fixed;inset:0;z-index:4000;background:rgba(8,20,22,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;cursor:zoom-out;animation:fadein .2s}
+.lbx img{max-width:min(1100px,94vw);max-height:80vh;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.5);object-fit:contain}
+.lbx p{color:#f3efe4;margin:12px 0 0;font-size:16px;text-align:center}
+@keyframes fadein{from{opacity:0}}
+.phpin .ph{position:relative;display:block;width:56px;height:56px;border-radius:50%;border:3px solid var(--c);box-shadow:0 3px 10px #0007;background:#fff;transition:transform .15s}
+.phpin .ph img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+.phpin .ph b{position:absolute;right:-6px;bottom:-4px;min-width:22px;height:22px;border-radius:11px;color:#fff;font:800 12px/22px "Nunito Sans",sans-serif;text-align:center;border:2px solid #fff;padding:0 3px}
+.phpin.sm .ph{width:32px;height:32px;border-width:2px}
+.phpin:hover .ph,.phpin .ph:hover{transform:scale(1.12)}
+</style>
+</head>
+<body>
+<div id="map"><div class="status" id="status">Xarita yuklanmoqda…</div></div>
+<div class="top">
+  <div class="brand glass">Zamon<span>Map</span></div>
+  <nav class="seg glass" aria-label="Bo'limlar">
+    <button id="homeBtn" aria-pressed="true">Dunyo</button>
+    <button id="histBtn" aria-pressed="false">Tarixiy xarita</button>
+    <button id="temurBtn" aria-pressed="false">Hayot yo'llari</button>
+    <button id="silkBtn" aria-pressed="false">Ipak yo'li</button>
+    <button id="aralBtn" aria-pressed="false">Orol dengizi</button>
+  </nav>
+  <div class="srch"><input class="glass" id="q" list="dl" placeholder="Davlat, viloyat yoki shaxs…" aria-label="Qidirish"><datalist id="dl"></datalist></div>
+  <button class="demo" id="demoBtn">Namoyish</button>
+  <button class="hbtn glass" id="scriptBtn" aria-label="Кирилл ёзувига ўтиш">Кир</button>
+  <button class="hbtn glass" id="helpBtn" aria-label="Sayt haqida">?</button>
+</div>
+<aside id="sheet" class="glass" aria-live="polite"><button class="grip" id="gripBtn" aria-label="Varaqni kattalashtirish"></button><button class="x" id="closeBtn" aria-label="Yopish">×</button><div id="panel"></div></aside>
+<div id="dock" class="glass" hidden></div>
+<div class="welcome glass" id="welcome"><b>Xaritani bosing</b>Davlat ustiga bossangiz, o'sha yurtning mashhur shaxslari xaritada paydo bo'ladi. O'zbekistonda viloyatni tanlang — tarixiy voqealar chiqadi. Yuqoridagi bo'limlar: asrlar osha chegaralar, 160 dan ortiq shaxsning hayot yo'li va Buyuk Ipak yo'li.<div class="row"><button class="btn" data-c="UZB">O'zbekistondan boshlash</button><button class="btn ghost" id="welX">Yopish</button></div></div>
+<script src="leaflet.js"></script>
+<script src="topojson-client.min.js"></script>
+<script src="illus.js"></script>
+<script src="data.js"></script>
+<script src="story.js"></script>
+<script src="journeys.js"></script>
+<script src="bio.js"></script>
+<script src="evphoto.js"></script>
+<script>
+{
+const D=window.DAVLATLAR,H=window.HUDUDLAR,S=window.SOHA,IP=window.IPAK,BL=window.BILASIZMI;
+let F={};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const panel=$('#panel');
+const ERA=[{k:'q',n:"Qadimgi davr",to:500,c:'#8a6239'},{k:'o',n:"O'rta asrlar",to:1500,c:'#1f5fb8'},{k:'x',n:"Xonliklar davri",to:1865,c:'#c98a12'},{k:'r',n:"Rossiya imperiyasi va Sovet davri",to:1991,c:'#c8372d'},{k:'m',n:"Mustaqillik davri",to:1e9,c:'#1f9d55'}];
+const eraOf=y=>ERA.find(e=>y<e.to);
+let eraOn=new Set(ERA.map(e=>e.k));
+const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+const P=()=>isDark()
+ ?{land:'#2b3436',data:'#1d8a80',border:'#0a2a30',sel:'#f2b134',hov:'#57d3c7',reg:'#e8dcc0',regB:'#0a2a30',ok:'#2fbf71',bad:'#e0574c',nb:'#2e6e68'}
+ :{land:'#e8e1cf',data:'#2aa198',border:'#ffffff',sel:'#f2b134',hov:'#7fd8cf',reg:'#fff8e8',regB:'#127c74',ok:'#1f9d55',bad:'#c8372d',nb:'#9fd9d2'};
+
+const map=L.map('map',{zoomControl:false,minZoom:1.5,maxZoom:16,zoomSnap:.25,maxBounds:[[-75,-220],[88,220]],maxBoundsViscosity:.8}).setView([32,45],2.25);
+map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>').addAttribution('Natural Earth · geoBoundaries · mledoze/countries · CLDR · flag-icons');
+map.createPane('regions').style.zIndex=450;
+map.createPane('silk').style.zIndex=460;
+map.createPane('faces').style.zIndex=650;
+L.control.zoom({position:'bottomright'}).addTo(map);
+
+let world,regions,labels=L.layerGroup(),pins=L.layerGroup().addTo(map),allEv=L.layerGroup(),silk=L.layerGroup();
+const byKey={};let sel=null,selReg=null,hover=null,quiz=null;const quizMark={};
+
+const nm=k=>F[k]?F[k].uz:k;
+// Barcha bayroqlar bitta rasm-atlasda (flags.webp, 16×15): bir marta yuklanadi, keyin bir zumda chiqadi
+const fpos=k=>{const i=F[k].fx;return `background-position:${(i%16)/15*100}% ${Math.floor(i/16)/14*100}%`};
+const flag=(k,cls='flag',lbl)=>F[k]&&F[k].fx!=null?`<span class="flg ${cls}" role="img" aria-label="${esc(lbl||nm(k)+" bayrog'i")}" style="${fpos(k)}"></span>`:'';
+const fmt=n=>Math.round(n).toLocaleString('uz').replace(/,/g,' ');
+const wiki=n=>`<a class="wiki" href="https://uz.wikipedia.org/w/index.php?search=${encodeURIComponent(n)}" target="_blank" rel="noopener">Vikipediyada izlash →</a>`;
+const uzVisible=()=>regions&&map.hasLayer(regions);
+
+function countryStyle(f){
+  const k=f.properties.k,p=P();
+  let fill=D[k]?p.data:p.land;
+  if(quizMark[k])fill=quizMark[k]==='ok'?p.ok:p.bad;
+  else if(k==='UZB'&&uzVisible())fill=p.reg;
+  else if(k===sel)fill=p.sel;
+  else if(k===hover)fill=p.hov;
+  else if(sel&&F[sel]&&F[sel].nb&&F[sel].nb.includes(k)&&!quiz)fill=p.nb;
+  return{fillColor:fill,fillOpacity:1,color:p.border,weight:.7};
+}
+function regStyle(f){const p=P(),on=f.properties.iso===selReg,q=quizMark[f.properties.iso];
+  return{pane:'regions',fillColor:q?(q==='ok'?p.ok:p.bad):on?(isDark()?'#b8963e':'#f6d68f'):p.reg,fillOpacity:1,color:p.regB,weight:on?2.2:1.2}}
+const restyle=()=>{world&&world.setStyle(countryStyle);regions&&regions.setStyle(regStyle)};
+new MutationObserver(restyle).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',restyle);
+
+function mainBounds(k){let best=null,ba=-1;
+  for(const lay of byKey[k]||[]){const g=lay.feature.geometry,polys=g.type==='Polygon'?[g.coordinates]:g.coordinates;
+    for(const poly of polys){const b=L.latLngBounds(poly[0].map(c=>[c[1],c[0]]));const a=(b.getNorth()-b.getSouth())*(b.getEast()-b.getWest());if(a>ba){ba=a;best=b}}}
+  return best;}
+
+const pill=c=>`<span class="tag">${esc(S[c]||'')}</span>`;
+// ---- Rasmlar: chizilgan rasmlar, avatarlar, yuklangan fotosuratlar ----
+let PH={},DB=null,AS=null,canUp=false,curFilter='all';
+const hsh=s=>{let h=5381;for(const ch of s)h=(h*33+ch.codePointAt(0))>>>0;return h.toString(36)};
+const pkey=n=>'p-'+hsh(n), ekey=(iso,e)=>'e-'+iso+'-'+hsh(e[1]);
+const EVP={},EVALT={};try{const EP=window.EVPHOTO||{};for(const iso in EP)for(const i in EP[iso]){const e=((window.HUDUDLAR||{})[iso]||{}).e?.[i];if(e){const k=ekey(iso,e);EVP[k]=EP[iso][i];EVALT[k]=e[1]}}}catch(_){}
+const photo=k=>PH[k]?'/_blob/'+PH[k]:(EVP[k]||null);
+const ill=(k,illKey,cls='ill')=>{const u=photo(k);return `<span class="${cls} ill">${u?`<img src="${u}" alt="${esc(EVALT[k]||'')}" loading="lazy" data-zoom>`:window.ILL.svg(illKey)}</span>`};
+const SC={h:'#b4472e',i:'#1f5fb8',a:'#8a4fa8',s:'#c26a1a',d:'#127c74',k:'#0e7aa6',j:'#5b6b2e',p:'#c8372d'};
+const IC={h:'<path d="M3 18h18l-1.6-10-4.4 4.4L12 5l-3 7.4L4.6 8z"/>',
+ i:'<circle cx="12" cy="12" r="2.4"/><g fill="none" stroke="currentColor" stroke-width="1.6"><ellipse cx="12" cy="12" rx="9.5" ry="3.6"/><ellipse cx="12" cy="12" rx="9.5" ry="3.6" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9.5" ry="3.6" transform="rotate(-60 12 12)"/></g>',
+ a:'<path d="M2 5.5q5-2 9.2 1v12.5Q7 16 2 18Zm20 0q-5-2-9.2 1v12.5Q17 16 22 18Z"/>',
+ s:'<path d="M9 4v11.2A3.4 3.4 0 1 0 11 18V8.5l8-2v7.2a3.4 3.4 0 1 0 2 3V2Z"/>',
+ d:'<path d="M3 20h18v-6q0-6-9-8.5Q3 8 3 14Zm9-15.5V2"/><path d="M15 3.5a2.2 2.2 0 1 1-2.6-2.1a1.8 1.8 0 1 0 2.6 2.1Z"/>',
+ k:'<path d="M12 2l3 10-3 10-3-10z"/><circle cx="12" cy="12" r="2" fill="#fff"/><path d="M2 12l10-2.2v4.4zM22 12l-10-2.2v4.4z" opacity=".55"/>',
+ j:'<path d="M2 8l10-6 10 6zM3 20h18v2H3zM5 10h2.4v8H5zm5.8 0h2.4v8h-2.4zm5.8 0H19v8h-2.4z"/>',
+ p:'<path d="M7 2h4l1 5-2 1zM17 2h-4l-1 5 2 1z"/><circle cx="12" cy="15" r="6.5"/><path d="M12 11.5l1 2.2 2.4.3-1.8 1.6.5 2.4L12 16.8 9.9 18l.5-2.4-1.8-1.6 2.4-.3z" fill="#fff"/>'};
+const initials=n=>{const w=n.replace(/\(.*?\)/g,'').split(/[\s-]+/).filter(x=>x.length>1&&!/^(al|ar|an|as|at|ad|az|de|da|di|la|le|van|von|fon|dos)$/i.test(x));return (w.slice(0,2).map(x=>x[0]).join('')||n[0]).toUpperCase()};
+const avatar=p=>{const u=photo(pkey(p[0]));return u?`<img class="ava" src="${u}" alt="${esc(p[0])}" loading="lazy">`:`<span class="ava" style="--c:${SC[p[2]]||'#555'}" aria-hidden="true">${esc(initials(p[0]))}<i><svg viewBox="0 0 24 24">${IC[p[2]]||''}</svg></i></span>`};
+const upBtns=k=>canUp?`<div class="uprow"><button class="up" data-up="${k}">${PH[k]?'Rasmni almashtirish':'Rasm yuklash'}</button>${PH[k]?`<button class="up del" data-del="${k}">Olib tashlash</button>`:''}</div>`:'';
+function personList(arr,filter){
+  return '<ol class="list">'+arr.filter(p=>!filter||filter==='all'||p[2]===filter).map(p=>`<li><div class="prow">${avatar(p)}<div><button class="pname" data-person="${esc(p[0])}">${esc(p[0])}</button><span class="yrs">${esc(p[1])}</span>${pill(p[2])}<p>${esc(p[3])}</p>${wiki(p[0])}${hasJ(p[0])?` <button class="lnk" data-j="${esc(p[0])}">Hayot yo'li xaritada →</button>`:''}${upBtns(pkey(p[0]))}</div></div></li>`).join('')+'</ol>';
+}
+function peopleBlock(arr,id){
+  const cats=[...new Set(arr.map(p=>p[2]))];
+  return `<h3>Mashhur shaxslar <span class="meta">(${arr.length})</span></h3>
+   ${cats.length>1?`<div class="chips" data-pf="${id}" style="margin-bottom:10px"><button data-cat="all" aria-pressed="true">Hammasi</button>${cats.map(c=>`<button data-cat="${c}" aria-pressed="false">${esc(S[c])}</button>`).join('')}</div>`:''}
+   <div id="pl-${id}">${personList(arr)}</div>`;
+}
+let curPeople=[];
+const narrow=()=>matchMedia('(max-width:860px)').matches;
+const toTop=()=>{};
+const sheet=$('#sheet');
+const sheetOpen=()=>panel.childElementCount>0;
+const syncSheet=()=>{const o=sheetOpen();sheet.classList.toggle('open',o);document.body.classList.toggle('sheet-open',o)};
+new MutationObserver(syncSheet).observe(panel,{childList:true});
+const sheetW=()=>sheetOpen()&&!narrow()?sheet.offsetWidth+24:0;
+const sheetH=()=>sheetOpen()&&narrow()?sheet.offsetHeight:0;
+const dockH=()=>{const d=$('#dock');return d&&!d.hidden?d.offsetHeight+16:0};
+const padO=()=>({paddingTopLeft:[24,narrow()?130:84],paddingBottomRight:[24+sheetW(),24+sheetH()+dockH()]});
+function fb(b,o={}){map.flyToBounds(b,Object.assign(padO(),{duration:.8},o))}
+function fc(ll,z,o={}){const z2=z??map.getZoom();const pt=map.project(ll,z2).add([sheetW()/2,(sheetH()+dockH())/2-(narrow()?50:30)]);map.flyTo(map.unproject(pt,z2),z2,Object.assign({duration:.8},o))}
+
+function home(){
+  const nP=Object.values(D).reduce((s,c)=>s+c.p.length,0),nE=Object.values(H).reduce((s,r)=>s+r.e.length,0);
+  view={t:'home'};
+  panel.innerHTML=`<span class="ill hero">${window.ILL.svg('registon')}</span><h2>Xaritadan boshlang</h2>
+  <p class="meta">Feruza rangdagi davlatlarda mashhur shaxslar haqida ma'lumot bor; qolganlarida ham bayroq va asosiy faktlar ko'rinadi.</p>
+  <div class="stats"><div><strong>${Object.keys(F).length||237}</strong>davlat va hudud</div><div><strong>${nP}</strong>mashhur shaxs</div><div><strong>${nE}</strong>tarixiy voqea</div></div>
+  <div class="did" id="did"></div>
+  <div class="hint"><b>O'zbekistonni bosing</b> — 14 ta hudud ochiladi. Viloyatni tanlasangiz, tarixiy voqealar davr ranglaridagi belgilar bilan ko'rinadi; belgini bosing — ma'lumot chiqadi.</div>
+  <button class="btn" data-c="UZB">O'zbekistonni ochish</button>
+  <h3>Shaxslar haqida ma'lumotli davlatlar</h3>
+  <div class="chips">${Object.keys(D).sort((a,b)=>nm(a).localeCompare(nm(b),'uz')).map(k=>`<button data-c="${k}">${flag(k,'')}${esc(nm(k))}</button>`).join('')}</div>
+  ${todayHtml()}
+  <h3>Bo'limlar</h3><p>«Tarixiy xarita» — mil.av. 500-yildan bugungacha chegaralar, o'sha davr shaxslari va O'zbekiston voqealari; «Hayot yo'llari» — ${PEOPLE.filter(p=>p.j).length} ta shaxsning hayoti xaritada; «Ipak yo'li» — Buyuk Ipak yo'lining taxminiy sxemasi; «Orol dengizi» — 1960-yildan bugungacha yillar bo'yicha qurishi; «Namoyish» — saytning avtomatik turi; «Кир» — kirill yozuviga o'tish.</p>
+  <h3>Manbalar va uslub</h3><ul class="srcl">
+   <li>Hozirgi chegaralar: Natural Earth; O'zbekiston viloyatlari: geoBoundaries.</li>
+   <li>Tarixiy chegaralar: historical-basemaps (A. Ourednik) — taxminiy; Markaziy Osiyo bo'yicha ayrim nomlar tuzatilgan.</li>
+   <li>Orol dengizi va daryolar: Natural Earth (1960-yilgi qirg'oq va XXI asr holati).</li>
+   <li>Davlatlar faktlari: mledoze/countries, Unicode CLDR; bayroqlar: flag-icons.</li>
+   <li>Tarixiy ma'lumotlar: shaxslar kartochkasida ko'rsatilgan asosiy manbalar (Gerodot, Arrian, «Boburnoma», «Zafarnoma», Klavixo, Ibn Battuta «Rihla» va boshq.), ensiklopediyalar va darsliklar asosida qisqa bayon qilingan. Noaniq sanalar «taxm.» deb belgilangan.</li>
+   <li>Rasmlar — mavzuga mos chizilgan illyustratsiyalar, haqiqiy fotosuratlar emas.</li></ul>`;
+  showDid();
+}
+function showDid(){const el=$('#did');if(!el)return;el.innerHTML=`<b>Bilasizmi?</b>${esc(BL[Math.floor(Math.random()*BL.length)])}<br><button data-did>Yana bir fakt</button>`}
+
+function showRegions(on){if(!regions)return;
+  if(on){regions.addTo(map);labels.addTo(map)}else{map.removeLayer(regions);map.removeLayer(labels);map.removeLayer(allEv)}
+  restyle();}
+
+function factsCard(k){const f=F[k]||{},d=D[k]||{};
+  const row=(l,v,c='')=>v?`<div><small>${l}</small><span class="${c}">${v}</span></div>`:'';
+  return `<div class="facts">${row('Poytaxt',esc(d.cap||f.cap||'—'))}${row('Mintaqa',esc([f.reg,f.sub].filter(Boolean).join(' · ')))}
+   ${row('Maydoni',f.area?fmt(f.area)+' km²':'','num')}${row('Valyuta',esc((f.cur||[]).join(', ')))}
+   ${row('Rasmiy tillar',esc((d.til||f.lang||[]).join(', ')))}${row('Dengizga chiqishi',f.reg?(f.ll?"Yo'q (quruqlik ichida)":'Bor'):'')}</div>`;
+}
+
+function selectCountry(k,fly=true){
+  leaveModes();quizOff();sel=k;selReg=null;pins.clearLayers();view={t:'country',k};curFilter='all';
+  if(k==='UZB'){showRegions(true);drawAllEvents()}else showRegions(false);
+  restyle();
+  const f=F[k]||{uz:k},c=D[k];
+  const nb=(f.nb||[]).filter(x=>F[x]);
+  let h=`<div class="crumb"><button data-home>← Dunyo xaritasi</button></div>
+   <div class="head">${flag(k)}<div><h2>${esc(f.uz)}</h2><p class="meta">${esc(f.reg||'')}${f.ind===false?' · mustaqil davlat emas':''}</p></div></div>
+   ${f.reg?factsCard(k):''}${c&&c.f?`<div class="did"><b>Bilasizmi?</b>${esc(c.f)}</div>`:''}`;
+  if(k==='UZB')h+=uzbBlock();
+  if(c){curPeople=c.p;h+=peopleBlock(c.p,'c')}
+  else h+=`<div class="hint">Bu davlatning mashhur shaxslari hali qo'shilmagan. Ularni <code>data.js</code> fayliga <b>${esc(k)}</b> kaliti bilan qo'shish mumkin.</div>`;
+  h+=`<div class="row">${shareBtn('d-'+k.toLowerCase())}</div>`;
+  if(nb.length)h+=`<h3>Qo'shni davlatlar</h3><div class="chips">${nb.map(x=>`<button data-c="${x}">${flag(x,'')}${esc(nm(x))}</button>`).join('')}</div>`;
+  panel.innerHTML=h;panel.scrollTop=0;syncSheet();setHash('d-'+k.toLowerCase());
+  if(fly){const b=k==='UZB'?regions.getBounds():mainBounds(k);if(b)fb(k==='UZB'?L.latLngBounds(b.getSouthWest(),b.getNorthEast()).extend([50.5,62]):b,{maxZoom:6})}
+  showFaces(k);
+}
+
+function eraChips(){return `<div class="chips" id="eras">${ERA.map(e=>`<button data-era="${e.k}" aria-pressed="${eraOn.has(e.k)}"><span class="dot" style="background:${e.c}"></span>${esc(e.n)}</button>`).join('')}</div>`}
+function uzbBlock(){
+  const all=Object.values(H).flatMap(r=>r.e),tot=all.length;
+  const cnt=ERA.map(e=>all.filter(x=>eraOf(x[5]).k===e.k).length);
+  return `<h3>Tarixiy voqealar xaritasi</h3><p class="meta">${tot} ta voqea davrlar bo'yicha:</p>
+   <div class="bar">${ERA.map((e,i)=>`<span style="width:${cnt[i]/tot*100}%;background:${e.c}" title="${esc(e.n)}: ${cnt[i]}"></span>`).join('')}</div>
+   ${eraChips()}
+   <div class="hint"><b>Viloyatni tanlang</b> — xaritadan bosing yoki ro'yxatdan tanlang. Nuqtani bossangiz voqea haqida ma'lumot chiqadi.</div>
+   <div class="chips">${Object.entries(H).map(([k,r])=>`<button data-r="${k}">${esc(r.n)} · ${r.e.length}</button>`).join('')}</div>`;
+}
+function drawAllEvents(){
+  allEv.clearLayers();
+  for(const[iso,r]of Object.entries(H))for(const e of r.e){const er=eraOf(e[5]);if(!eraOn.has(er.k))continue;
+    const pu=photo(ekey(iso,e));
+    (pu?L.marker([e[3],e[4]],{icon:L.divIcon({className:'pin phpin sm',html:`<span class="ph" style="--c:${er.c}"><img src="${pu}" alt=""></span>`,iconSize:[32,32],iconAnchor:[16,16]}),riseOnHover:true,title:e[1]}):L.circleMarker([e[3],e[4]],{radius:6,color:'#fff',weight:1.5,fillColor:er.c,fillOpacity:1,pane:'markerPane'}))
+     .bindPopup(()=>`<div class="pop">${ill(ekey(iso,e),window.EVILL[iso][r.e.indexOf(e)])}<small style="color:${er.c}">${esc(e[0])} · ${esc(r.n)}</small><b>${esc(e[1])}</b><p>${esc(e[2])}</p><button data-r="${iso}">Viloyatni ochish →</button></div>`).addTo(allEv)}
+  allEv.addTo(map);
+}
+
+function galleryHtml(iso){const r=H[iso];const items=r.e.map((e,i)=>[e,i]).filter(([e])=>photo(ekey(iso,e)));if(!items.length)return '';
+  return `<div class="gal">${items.map(([e,i])=>`<button class="gal-i" data-e="${i}" title="${esc(e[1])}"><img src="${photo(ekey(iso,e))}" alt="${esc(e[1])}" loading="lazy"><span>${esc(e[1])}</span></button>`).join('')}</div>`}
+function selectRegion(iso){
+  const r=H[iso];if(!r)return;
+  leaveModes();quizOff();sel='UZB';selReg=iso;showRegions(true);map.removeLayer(labels);map.removeLayer(allEv);restyle();
+  let lay;regions.eachLayer(l=>{if(l.feature.properties.iso===iso)lay=l});
+  faces.clearLayers();
+  curPeople=r.p;view={t:'region',k:iso};curFilter='all';
+  panel.innerHTML=`<div class="crumb"><button data-home>← Dunyo</button><span class="meta">/</span><button data-c="UZB">O'zbekiston</button></div>
+   ${(()=>{const hi=(window.EVHERO||{})[iso];return hi!=null&&r.e[hi]?ill(ekey(iso,r.e[hi]),window.HERO[iso],'hero'):`<span class="ill hero">${window.ILL.svg(window.HERO[iso])}</span>`})()}
+   ${galleryHtml(iso)}
+   <h2>${esc(r.n)}</h2><p class="meta">Markaz: ${esc(r.m)} · ${r.e.length} ta tarixiy voqea</p>
+   ${r.f?`<div class="did"><b>Bilasizmi?</b>${esc(r.f)}</div>`:''}
+   <h3>Tarixiy voqealar</h3>${eraChips()}<div style="height:10px"></div>
+   <ol class="list" id="evl"></ol>
+   ${r.p.length?peopleBlock(r.p,'r'):''}
+   <p class="note">Belgilar rangi davrni bildiradi. Ayrim arxeologik yodgorliklar joylashuvi taxminiy.</p>`;
+  drawRegionEvents();panel.scrollTop=0;syncSheet();setHash('v-'+iso.toLowerCase());lay&&fb(lay.getBounds(),{maxZoom:iso==='UZ-TK'?12:9});
+}
+let regPins=[];
+function drawRegionEvents(){
+  const r=H[selReg];pins.clearLayers();regPins=[];
+  const list=r.e.map((e,i)=>[e,i]).filter(([e])=>eraOn.has(eraOf(e[5]).k));
+  list.forEach(([e,i])=>{const er=eraOf(e[5]);
+    const pu=photo(ekey(selReg,e));
+    const m=L.marker([e[3],e[4]],{orig:L.latLng(e[3],e[4]),big:!!pu,icon:pu?L.divIcon({className:'pin phpin',html:`<span class="ph" style="--c:${er.c}"><img src="${pu}" alt=""><b style="background:${er.c}">${i+1}</b></span>`,iconSize:[56,56],iconAnchor:[28,28]}):L.divIcon({className:'pin',html:`<span style="background:${er.c}">${i+1}</span>`,iconSize:[28,28],iconAnchor:[14,14]}),riseOnHover:true,title:e[1]})
+     .bindPopup(()=>`<div class="pop">${ill(ekey(selReg,e),window.EVILL[selReg][i])}<small style="color:${er.c}">${esc(e[0])} · ${esc(er.n)}</small><b>${esc(e[1])}</b><p>${esc(e[2])}</p></div>`);
+    m.on('popupopen',()=>mark(i));m.addTo(pins);regPins[i]=m});
+  spreadPins();
+  $('#evl').innerHTML=list.length?list.map(([e,i])=>{const er=eraOf(e[5]),k=ekey(selReg,e);return `<li id="ev${i}"><div class="evrow"><button class="ev" data-e="${i}"><span class="badge" style="background:${er.c}">${i+1}</span><span><span class="yrs" style="color:${er.c}">${esc(e[0])}</span><b>${esc(e[1])}</b><p>${esc(e[2])}</p></span></button>${ill(k,window.EVILL[selReg][i],'thumb')}</div>${upBtns(k)}</li>`}).join(''):'<li>Tanlangan davrlarda voqea yo\'q.</li>';
+}
+function spreadPins(){if(!selReg)return;const ms=[];pins.eachLayer(m=>{if(m.options&&m.options.orig)ms.push(m)});if(!ms.length)return;
+  const cl=[];ms.forEach(m=>{const p=map.latLngToLayerPoint(m.options.orig);let c=cl.find(c=>c.p.distanceTo(p)<(m.options.big?52:30));if(c){c.ms.push(m);c.p=c.p.multiplyBy(c.ms.length-1).add(p).divideBy(c.ms.length)}else cl.push({p,ms:[m]})});
+  cl.forEach(c=>{if(c.ms.length<2){c.ms[0].setLatLng(c.ms[0].options.orig);return}const R=Math.max(40,22*Math.sqrt(c.ms.length)*1.6);
+    c.ms.forEach((m,j)=>{const a=j/c.ms.length*2*Math.PI-Math.PI/2;m.setLatLng(map.layerPointToLatLng(c.p.add(L.point(R*Math.cos(a),R*Math.sin(a)))))})})}
+map.on('zoomend',spreadPins);
+function mark(i){panel.querySelectorAll('.list li.on').forEach(x=>x.classList.remove('on'));const li=$('#ev'+i);if(li){li.classList.add('on');li.scrollIntoView({block:'nearest',behavior:'smooth'})}}
+
+function goHome(){leaveModes();quizOff();sel=null;selReg=null;pins.clearLayers();faces.clearLayers();showRegions(false);restyle();panel.innerHTML='';syncSheet();setHash('dunyo');map.flyTo([32,45],2.25,{duration:.8})}
+
+// ---- Ipak yo'li ----
+function buildSilk(){
+  const city={};for(const c of IP.shahar)city[c[0]]=c;
+  for(const path of IP.yol)L.polyline(path.map(n=>[city[n][1],city[n][2]]),{pane:'silk',color:'#f2b134',weight:4,opacity:.95,dashArray:'10 7',lineCap:'round'}).addTo(silk);
+  for(const c of IP.shahar)L.circleMarker([c[1],c[2]],{pane:'silk',radius:5,color:'#3b2a08',weight:2,fillColor:'#ffe3a3',fillOpacity:1})
+    .bindTooltip(esc(c[0]),{permanent:true,direction:'right',className:'slabel'+(c[4]?'':' minor'),offset:[6,0]})
+    .bindPopup(()=>`<div class="pop">${ill('s-'+hsh(c[0]),'karvon')}<small style="color:#b07a10">Buyuk Ipak yo'li</small><b>${esc(c[0])}</b><p>${esc(c[3])}</p></div>`).addTo(silk);
+}
+const zcls=()=>map.getContainer().classList.toggle('zlow',map.getZoom()<4.5);map.on('zoomend',zcls);zcls();
+$('#silkBtn').addEventListener('click',e=>{map.closePopup();panel.scrollTop=0;const on=!map.hasLayer(silk);on?silk.addTo(map):map.removeLayer(silk);e.currentTarget.setAttribute('aria-pressed',on);
+  if(on){fb([[30,26],[45,110]]);if(!quiz)panel.insertAdjacentHTML('afterbegin',`<div class="did"><b>Buyuk Ipak yo'li</b>Mil.av. II asrdan XV asrgacha Xitoyni O'rta yer dengizi bilan bog'lagan savdo yo'llari tarmog'i. Chiziq — asosiy yo'nalishlarning taxminiy sxemasi; shaharni bosing.</div>`)}});
+
+// ---- Tarixiy xarita (asrlar osha chegaralar) ----
+const HS=window.HIST,TM=window.TEMUR;
+let mode='',histLayer=null,modernOut=null,hIdx=11,hCache={},hPlay=null,showModern=false,fcModern=null;
+const hName=(n,y)=>(HS.ov[y]&&HS.ov[y][n])||HS.tr[n]||n;
+const hColor=n=>{let h=7;for(const ch of n)h=(h*31+ch.charCodeAt(0))%360;return `hsl(${h} 46% ${isDark()?36:70}%)`};
+const loadY=y=>hCache[y]||(hCache[y]=getJSON('hist/'+y+'.json'));
+function leaveModes(){
+  if(hPlay){clearInterval(hPlay);hPlay=null}if(tTimer){clearTimeout(tTimer);tTimer=null}
+  if(histLayer){map.removeLayer(histLayer);histLayer=null}if(modernOut){map.removeLayer(modernOut);modernOut=null}
+  map.removeLayer(tLayer);map.removeLayer(jDots);if(timLayer){map.removeLayer(timLayer);timLayer=null}
+  if(world&&!map.hasLayer(world))world.addTo(map);
+  map.removeLayer(hFaces);map.removeLayer(hEvents);map.removeLayer(aralLayer);if(cmpOut){map.removeLayer(cmpOut);cmpOut=null}cmpIdx=-1;if(aralTimer){clearInterval(aralTimer);aralTimer=null}
+  faces.clearLayers();const dk=$('#dock');dk.hidden=true;dk.innerHTML='';$('#aralBtn').setAttribute('aria-pressed',false);
+  $('#homeBtn').setAttribute('aria-pressed',true);const wl=$('#welcome');if(wl)wl.remove();
+  mode='';map.getContainer().classList.remove('nolegend');$('#histBtn').setAttribute('aria-pressed',false);$('#temurBtn').setAttribute('aria-pressed',false);
+}
+function histOpen(){
+  leaveModes();quizOff();sel=null;selReg=null;pins.clearLayers();showRegions(false);map.removeLayer(silk);$('#silkBtn').setAttribute('aria-pressed',false);restyle();
+  mode='hist';view={t:'hist'};$('#homeBtn').setAttribute('aria-pressed',false);map.getContainer().classList.add('nolegend');$('#histBtn').setAttribute('aria-pressed',true);
+  const Y=HS.yillar;panel.innerHTML='';faces.clearLayers();
+  const dock=$('#dock');dock.hidden=false;
+  dock.innerHTML=`<div class="dk-top"><div class="yearbig" id="hyl"></div><p id="hcap"></p></div>
+   <div class="dk-row"><button class="btn ghost" data-hstep="-1" aria-label="Oldingi davr">←</button><button class="btn" id="hplay">Ijro etish</button><button class="btn ghost" data-hstep="1" aria-label="Keyingi davr">→</button>
+   <div class="rng"><input type="range" id="hr" min="0" max="${Y.length-1}" step="1" value="${hIdx}" aria-label="Yilni tanlash">
+   <div class="ticks" aria-hidden="true">${Y.map(y=>`<span>${esc(y.l.replace('Mil.av. ','−').replace('-yil','').replace('Milodiy davr boshi','0'))}</span>`).join('')}</div></div>
+</div>
+   <div class="dk-row"><label class="chk"><input type="checkbox" id="hmod" ${showModern?'checked':''}>Hozirgi chegaralar</label>
+   <select class="cmp" id="hcmp" aria-label="Boshqa davr bilan solishtirish"><option value="-1">Solishtirish: yo'q</option>${Y.map((y,i)=>`<option value="${i}">Solishtirish: ${esc(y.l)}</option>`).join('')}</select>
+   <div class="chips scrollx" id="hlist" style="flex:1;min-width:0;margin:0"></div></div>
+`;
+  $('#hr').addEventListener('input',e=>{stopHist();showHist(+e.target.value)});
+  $('#hmod').addEventListener('change',e=>{showModern=e.target.checked;drawModern()});
+  $('#hcmp').addEventListener('change',e=>{cmpIdx=+e.target.value;drawCompare()});
+  $('#hplay').addEventListener('click',()=>{if(hPlay){stopHist();return}
+    if(hIdx>=HS.yillar.length-1)showHist(0);$('#hplay').textContent="To'xtatish";
+    hPlay=setInterval(()=>{if(hIdx>=HS.yillar.length-1){stopHist();return}showHist(hIdx+1)},3000)});
+  map.flyTo([40,55],2.6,{duration:.8});showHist(hIdx);
+}
+function stopHist(){if(hPlay){clearInterval(hPlay);hPlay=null}const b=$('#hplay');if(b)b.textContent='Ijro etish'}
+function drawModern(){if(modernOut){map.removeLayer(modernOut);modernOut=null}
+  if(showModern&&fcModern&&mode==='hist'&&HS.yillar[hIdx].y!=='now')modernOut=L.geoJSON(fcModern,{pane:'regions',interactive:false,style:{fill:false,color:isDark()?'#fff':'#1b2b2a',weight:.8,opacity:.75,dashArray:'3 3'}}).addTo(map)}
+async function showHist(i){
+  hIdx=i;const Y=HS.yillar[i];$('#hyl').textContent=Y.l;$('#hr').value=i;$('#hcap').textContent=Y.t;drawHistPeople(i);
+  if(Y.y==='now'){if(histLayer){map.removeLayer(histLayer);histLayer=null}if(!map.hasLayer(world))world.addTo(map);drawModern();
+    $('#hlist').innerHTML=['UZB','KAZ','KGZ','TJK','TKM','AFG'].map(k=>`<button data-c="${k}">${flag(k,'')}${esc(nm(k))}</button>`).join('');return}
+  let gj;try{gj=await loadY(Y.y)}catch(e){$('#hcap').insertAdjacentHTML('beforeend','<br>Bu davr xaritasini yuklab bo\'lmadi.');return}
+  if(hIdx!==i||mode!=='hist')return;
+  const nl=L.geoJSON(gj,{style:f=>({fillColor:hColor(f.properties.NAME),fillOpacity:.9,color:isDark()?'#0a2a30':'#fff',weight:.7}),
+    onEachFeature:(f,l)=>l.bindTooltip(esc(hName(f.properties.NAME,Y.y)),{sticky:true,className:'tt',direction:'top'})}).addTo(map);
+  if(histLayer)map.removeLayer(histLayer);histLayer=nl;if(map.hasLayer(world))map.removeLayer(world);drawModern();
+  // yirik davlatlar (taxminiy maydon bo'yicha)
+  const agg={};nl.eachLayer(l=>{const n=l.feature.properties.NAME;if(/hunter|gatherer|culture|tribes|peoples|farmers|pastoral|foraging|fishers|Khoisan|Austronesian|Thule|Siberian|Saami|Sámi|Polynesian|aborig|Bantu|Inuit|Ainu|Dorset|Maori|nomads|Arctic|Amazon|Pampas|Patagon/i.test(n))return;
+    const b=l.getBounds();const a=(b.getNorth()-b.getSouth())*(b.getEast()-b.getWest())*Math.cos((b.getNorth()+b.getSouth())/360*Math.PI);
+    (agg[n]=agg[n]||{a:0,b:L.latLngBounds(b.getSouthWest(),b.getNorthEast())}).a+=a;agg[n].b.extend(b)});
+  const top=Object.entries(agg).sort((x,y)=>(!!HS.tr[y[0]]-!!HS.tr[x[0]])||y[1].a-x[1].a).slice(0,12);hTop=top;
+  $('#hlist').innerHTML=top.map(([n],j)=>`<button data-hfit="${j}"><span class="dot" style="background:${hColor(n)}"></span>${esc(hName(n,Y.y))}</button>`).join('');
+  const nx=HS.yillar[i+1];if(nx&&nx.y!=='now')loadY(nx.y).catch(()=>{});
+}
+let hTop=[];
+
+// ---- Hayot yo'llari (Amir Temur va 145 ta boshqa shaxs) ----
+const JR=window.JOURNEYS,JT=window.JTUR,JBY={};JR.forEach(j=>JBY[j.n]=j);
+const allP={};for(const c of Object.values(D))for(const p of c.p)allP[p[0]]=allP[p[0]]||p;for(const r of Object.values(H))for(const p of r.p)allP[p[0]]=allP[p[0]]||p;
+const hasJ=n=>n==='Amir Temur'||!!JBY[n];
+const ILLT={tug:'hukm',tal:'olim',saf:'karvon',kash:'rasad',hok:'saroy',jang:'jang',vaf:'maqbara'};
+const ILLS={a:'olim',i:'olim',d:'masjid',s:'muzey',h:'hukm',j:'hujjat',k:'karvon',p:'maydon'};
+let tLayer=L.layerGroup(),timLayer=null,tTimer=null,tPins=[],tProg=null,curJ=[],jDots=L.layerGroup(),jFilter='all';
+function drawRoute(list){
+  tLayer.clearLayers();tPins=[];const ll=list.map(e=>[e.lat,e.lng]);
+  if(ll.length>1){L.polyline(ll,{pane:'silk',color:'#c8372d',weight:2,opacity:.4,dashArray:'6 6',interactive:false}).addTo(tLayer)}
+  tProg=L.polyline([],{pane:'silk',color:'#c8372d',weight:4,opacity:.95,interactive:false}).addTo(tLayer);
+  list.forEach((e,i)=>{const m=L.marker([e.lat,e.lng],{icon:L.divIcon({className:'pin',html:`<span style="background:${e.c}">${i+1}</span>`,iconSize:[28,28],iconAnchor:[14,14]}),riseOnHover:true,title:e.title})
+    .bindPopup(()=>`<div class="pop">${ill(e.key,e.ill)}<small style="color:${e.c}">${esc(e.sana)} · ${esc(e.tn)}</small><b>${esc(e.title)}</b><p>${e.joy?`<i>${esc(e.joy)}</i> — `:''}${esc(e.txt)}</p></div>`);
+    m.on('popupopen',()=>tmark(i));m.addTo(tLayer);tPins.push(m)});
+  tLayer.addTo(map);
+  syncSheet();if(ll.length)setTimeout(()=>fb(L.latLngBounds(ll),{maxZoom:6}),0);
+}
+const stopsHtml=list=>`<ol class="list" id="tl">${list.map((e,i)=>`<li id="ts${i}"><div class="evrow"><button class="ev" data-ts="${i}"><span class="badge" style="background:${e.c}">${i+1}</span><span><span class="yrs" style="color:${e.c}">${esc(e.sana)} · ${esc(e.tn)}</span><b>${esc(e.title)}</b><p>${e.joy?`<i>${esc(e.joy)}</i> — `:''}${esc(e.txt)}</p></span></button>${ill(e.key,e.ill,'thumb')}</div></li>`).join('')}</ol>`;
+const legendHtml=(types,used)=>`<div class="tlg">${Object.entries(types).filter(([k])=>!used||used.has(k)).map(([,[n,c]])=>`<span><span class="dot" style="background:${c}"></span>${esc(n)}</span>`).join('')}</div>`;
+function enterJ(m){leaveModes();quizOff();sel=null;selReg=null;pins.clearLayers();showRegions(false);restyle();
+  mode=m;map.getContainer().classList.add('nolegend');$('#temurBtn').setAttribute('aria-pressed',true);$('#homeBtn').setAttribute('aria-pressed',false)}
+function temurOpen(){
+  enterJ('temur');view={t:'temur'};const TT=TM.tur;
+  curJ=TM.yol.map((e,i)=>({sana:e[0],c:TT[e[1]][1],tn:TT[e[1]][0],joy:e[2],title:e[3],txt:e[4],lat:e[5],lng:e[6],ill:e[7],key:'t-'+i}));
+  drawRoute(curJ);
+  loadY('1400').then(gj=>{if(mode!=='temur'||view.t!=='temur')return;
+    timLayer=L.geoJSON({type:'FeatureCollection',features:gj.features.filter(f=>f.properties.NAME==='Timurid Empire')},{pane:'regions',interactive:false,style:{color:'#c98a12',weight:2,dashArray:'5 4',fillColor:'#f2b134',fillOpacity:.25}}).addTo(map)}).catch(()=>{});
+  panel.innerHTML=`<div class="crumb"><button data-home>← Dunyo</button><span class="meta">/</span><button data-jmenu>Hayot yo'llari</button></div>
+   <span class="ill hero">${window.ILL.svg('hukm')}</span>
+   <h2>${esc(TM.nom)}</h2><p class="meta">${esc(TM.yil)} · ${esc(TM.un)}</p>
+   <div class="facts">${TM.f.map(([a,b])=>`<div><small>${esc(a)}</small><span>${esc(b)}</span></div>`).join('')}</div>
+   <div class="row"><button class="btn" id="tplay">Hayot yo'lini ijro etish</button></div>
+   ${legendHtml(TT)}<div class="tlg"><span><span class="dot" style="background:#f2b134;border-radius:2px"></span>Davlat hududi, ~1400-yil (taxminiy)</span></div>
+   <h3>Hayot yo'li: ${curJ.length} bosqich</h3><p class="meta">Bosib o'tgan masofa: ~${fmtKm(routeKm(curJ.map(e=>[e.lat,e.lng])))} (to'g'ri chiziqlar bo'yicha)</p>${stopsHtml(curJ)}
+   <div class="row"><button class="btn ghost" data-person="Amir Temur">Batafsil kartochka va suhbat</button>${shareBtn('temur')}</div>
+   <h3>Bilasizmi?</h3>${TM.bil.map(b=>`<div class="did">${esc(b)}</div>`).join('')}
+   <h3>Videolar</h3>${TM.video.map(([t,u])=>`<a class="vid" href="${esc(u)}" target="_blank" rel="noopener"><i aria-hidden="true"></i><span><b>${esc(t)}</b><small>YouTube'da ochiladi</small></span></a>`).join('')}
+   <p class="note">Videolar YouTube'ning o'zida ochiladi: xavfsizlik qoidalari tufayli bu sahifa boshqa saytlarni o'z ichiga joylay olmaydi. Sanalar ilmiy manbalarda bir-ikki kunga farq qilishi mumkin.</p>`;
+  bindPlay();panel.scrollTop=0;setHash('temur');
+}
+function journeyOpen(n){
+  if(n==='Amir Temur')return temurOpen();const j=JBY[n];if(!j)return;
+  enterJ('temur');view={t:'journey',n};
+  curJ=j.w.map((w,i)=>({sana:w[0],c:JT[w[1]][1],tn:JT[w[1]][0],joy:'',title:w[2],txt:w[3],lat:w[4],lng:w[5],ill:w[1]==='ijod'?(ILLS[j.s]||'olim'):ILLT[w[1]],key:'j-'+hsh(n)+'-'+i}));
+  drawRoute(curJ);
+  const pp=allP[n],desc=j.d||(pp&&pp[3])||'',used=new Set(j.w.map(w=>w[1]));
+  panel.innerHTML=`<div class="crumb"><button data-home>← Dunyo</button><span class="meta">/</span><button data-jmenu>Hayot yo'llari</button></div>
+   <div class="prow" style="grid-template-columns:72px minmax(0,1fr);margin-top:6px">${avatar([n,j.y,j.s])}<div><h2 style="font-size:30px">${esc(n)}</h2><p class="meta">${esc(j.y)} · ${esc(S[j.s]||'')}</p></div></div>
+   <p>${esc(desc)}</p>
+   <div class="chips" style="margin-bottom:6px"><button data-c="${j.k}">${flag(j.k,'')}${esc(nm(j.k))}</button></div>${wiki(n)}
+   <div class="row"><button class="btn" id="tplay">Hayot yo'lini ijro etish</button></div>
+   ${legendHtml(JT,used)}
+   <h3>Hayot yo'li: ${curJ.length} bosqich</h3><p class="meta">Bosib o'tgan masofa: ~${fmtKm(routeKm(curJ.map(e=>[e.lat,e.lng])))} (to'g'ri chiziqlar bo'yicha)</p>${stopsHtml(curJ)}
+   <div class="row"><button class="btn ghost" data-person="${esc(n)}">Batafsil kartochka</button>${shareBtn('y-'+slug(n))}</div>
+   <p class="note">Belgilar shahar yoki hudud markazida qo'yilgan; «taxm.» belgili sanalar manbalarda turlicha keltiriladi.</p>
+   <button class="btn ghost" data-jmenu>← Boshqa shaxsni tanlash</button>`;
+  panel.querySelector('.prow .ava').style.cssText+='width:72px;height:72px;font-size:26px';
+  bindPlay();panel.scrollTop=0;setHash('y-'+slug(n));
+}
+function bindPlay(){$('#tplay').addEventListener('click',()=>{if(tTimer){stopT();return}$('#tplay').textContent="To'xtatish";tStep(0)})}
+function journeysMenu(){
+  enterJ('jmenu');view={t:'jmenu'};
+  jDots.clearLayers();
+  const dot=(n,s,lat,lng)=>L.circleMarker([lat,lng],{pane:'silk',radius:6,color:'#fff',weight:1.5,fillColor:SC[s]||'#555',fillOpacity:1}).bindTooltip(esc(n),{direction:'top',className:'tt'}).on('click',()=>journeyOpen(n)).addTo(jDots);
+  dot('Amir Temur','h',TM.yol[0][5],TM.yol[0][6]);for(const j of JR){const w=j.w[0];dot(j.n,j.s,w[4],w[5])}
+  jDots.addTo(map);
+  const cats=[...new Set(JR.map(j=>j.s))];
+  panel.innerHTML=`<div class="crumb"><button data-home>← Dunyo xaritasi</button></div>
+   <h2>Hayot yo'llari</h2><p class="meta">${JR.length+1} ta mashhur shaxsning tug'ilgan joyi, ta'limi, ijodi, safarlari, kashfiyotlari va vafoti xaritada. Xaritadagi nuqta — shaxsning hayot yo'li boshlangan joy.</p>
+   <button class="vid" data-temur style="width:100%;text-align:start;cursor:pointer;grid-template-columns:96px minmax(0,1fr)"><span class="ill" style="width:96px">${window.ILL.svg('hukm')}</span><span><b>Amir Temur — batafsil</b><small>20 bosqich: yurishlar, janglar, bunyodkorlik, videolar</small></span></button>
+   <input id="jq" type="search" placeholder="Ism bo'yicha qidirish…" aria-label="Shaxsni qidirish" style="width:100%;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 12px;font-size:16px;margin:8px 0 10px">
+   <div class="chips" id="jfs"><button data-jf="all" aria-pressed="${jFilter==='all'}">Hammasi</button>${cats.map(c=>`<button data-jf="${c}" aria-pressed="${jFilter===c}"><span class="dot" style="background:${SC[c]}"></span>${esc(S[c])}</button>`).join('')}</div>
+   <h3>Eng uzoq yo'l bosganlar</h3><div class="chips">${PEOPLE.filter(p=>p.j).map(p=>[p,kmOf(p)]).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([p,k])=>`<button data-j="${esc(p.n)}">${esc(p.n)} · ~${fmtKm(k)}</button>`).join('')}</div>
+   <p class="meta" id="jcount" style="margin-top:14px"></p><ol class="list" id="jl"></ol>`;setHash('hayot-yollari');
+  $('#jq').addEventListener('input',renderJList);renderJList();panel.scrollTop=0;syncSheet();fb([[-35,-100],[62,140]]);
+}
+function renderJList(){
+  const q=($('#jq').value||'').trim().toLowerCase();
+  const L2=JR.filter(j=>(jFilter==='all'||j.s===jFilter)&&(!q||j.n.toLowerCase().includes(q)));
+  $('#jcount').textContent=L2.length+' ta shaxs';
+  $('#jl').innerHTML=L2.map(j=>`<li><button class="ev" data-j="${esc(j.n)}" style="grid-template-columns:56px minmax(0,1fr) auto;align-items:center">${avatar([j.n,j.y,j.s])}<span><b>${esc(j.n)}</b><span class="yrs">${esc(j.y)}</span><p>${j.w.length} bosqich · ${esc(nm(j.k))}</p></span>${flag(j.k,'')}</button></li>`).join('');
+  $('#jl').querySelectorAll('.flg').forEach(x=>x.style.cssText+=';width:28px;height:21px;border-radius:3px');
+}
+function stopT(){if(tTimer){clearTimeout(tTimer);tTimer=null}const b=$('#tplay');if(b)b.textContent="Hayot yo'lini ijro etish"}
+function tStep(i){if(i>=tPins.length||mode!=='temur'){stopT();return}const m=tPins[i];map.closePopup();
+  if(tProg)tProg.setLatLngs(curJ.slice(0,i+1).map(e=>[e.lat,e.lng]));
+  fc(m.getLatLng(),6,{duration:1.3});
+  tTimer=setTimeout(()=>{if(mode!=='temur')return;m.openPopup();tTimer=setTimeout(()=>tStep(i+1),3600)},1400)}
+function tmark(i){panel.querySelectorAll('#tl li.on').forEach(x=>x.classList.remove('on'));const li=$('#ts'+i);if(li){li.classList.add('on');li.scrollIntoView({block:'nearest',behavior:'smooth'})}}
+$('#histBtn').addEventListener('click',()=>mode==='hist'?goHome():histOpen());
+$('#temurBtn').addEventListener('click',()=>(mode==='temur'||mode==='jmenu')?goHome():journeysMenu());
+const quizOff=()=>{};
+
+// ---- Shaxslar: yillar, zamondoshlar, batafsil kartochka ----
+const BIO=window.BIO||{};
+const roman=r=>{const v={I:1,V:5,X:10,L:50,C:100};let t=0;for(let i=0;i<r.length;i++){const a=v[r[i]],b=v[r[i+1]]||0;t+=a<b?-a:a}return t};
+function parseY(str){
+  if(!str)return[null,null];const s0=String(str);
+  const al=s0.match(/(\d{3,4})-yil tug'ilgan/);if(al)return[+al[1],null];
+  const bc=/mil\.av\./.test(s0);
+  const nums=[...s0.matchAll(/(mil\.\s*)?(\d{1,4})(?!\d)/g)].filter(m=>!/^\d+-yil/.test(m[0]));
+  if(nums.length){
+    const vals=nums.map((m,i)=>{let v=+m[2];const isAD=m[1]&&!/mil\.av/.test(s0.slice(Math.max(0,m.index-4),m.index+5));if(bc&&!isAD)v=-v;return v});
+    let b=vals[0],d=vals.length>1?vals[1]:vals[0];
+    if(/\?\s*[–-]/.test(s0)){d=vals[0];b=d-35}
+    return[b,d];
+  }
+  const m=s0.match(/([IVXL]+)(?:\s*[–-]\s*([IVXL]+))?\s*asr/);
+  if(m){const c1=roman(m[1]),c2=m[2]?roman(m[2]):c1;return bc?[-c1*100,-(c2-1)*100]:[(c1-1)*100,c2*100]}
+  return[null,null];
+}
+const stopY=s0=>parseY(s0)[0];
+const nameK={};for(const[k,c]of Object.entries(D))for(const p of c.p)nameK[p[0]]=nameK[p[0]]||k;for(const r of Object.values(H))for(const p of r.p)nameK[p[0]]=nameK[p[0]]||'UZB';
+const PEOPLE=[],PBY={};
+function addP(n,y,s_,desc,k,j){if(PBY[n])return;const[b,d]=parseY(y);const o={n,y,s:s_,desc,k,j,b,d,alive:/tug'ilgan/.test(y)};PEOPLE.push(o);PBY[n]=o}
+addP('Amir Temur',TM.yil,'h',allP['Amir Temur']?allP['Amir Temur'][3]:TM.un,'UZB',{w:TM.yol.map(e=>[e[0],e[5],e[6],e[2],e[4],e[1]])});
+for(const j of JR)addP(j.n,j.y,j.s,j.d||(allP[j.n]?allP[j.n][3]:''),j.k||nameK[j.n],{w:j.w.map(w=>[w[0],w[4],w[5],w[2],w[3],w[1]])});
+for(const[n,p]of Object.entries(allP))addP(n,p[1],p[2],p[3],nameK[n],null);
+const tcol=t=>(JT[t]||TM.tur[t]||['','#888'])[1];
+const short=n=>{const w=n.replace(/\(.*?\)/g,'').trim().split(/\s+/);return w.length>2?w.slice(-2).join(' '):w.join(' ')};
+function zamondosh(p){if(p.b==null)return[];const pd=p.alive?2026:(p.d??p.b);
+  return PEOPLE.filter(q=>q!==p&&q.b!=null).map(q=>{const qd=q.alive?2026:(q.d??q.b);return[q,Math.min(pd,qd)-Math.max(p.b,q.b)]}).filter(x=>x[1]>5)
+   .sort((a,b)=>(b[0].k===p.k)-(a[0].k===p.k)||b[1]-a[1]).slice(0,10).map(x=>x[0])}
+function umr(p){if(p.b==null||p.d==null||p.alive||p.b===p.d||/\?/.test(p.y))return'';if(/asr/.test(p.y)&&!/\d/.test(p.y))return'';
+  const a=p.d-p.b-(p.b<0&&p.d>0?1:0);return (/taxm/.test(p.y)?'taxminan ':'')+a+' yil'}
+function personOpen(n,keep){
+  const p=PBY[n];if(!p)return;const isT=n==='Amir Temur',st=p.j?p.j.w:[],z=zamondosh(p),u=umr(p);
+  view={t:'person',n};
+  panel.innerHTML=`<div class="pc-head">${avatar([n,p.y,p.s])}<div><h2>${esc(n)}</h2><p class="meta">${esc(p.y)}</p><div class="chips">${p.k&&F[p.k]?`<button data-c="${p.k}">${flag(p.k,'')}${esc(nm(p.k))}</button>`:''}</div></div></div>
+   <p class="bio"><b>${esc(p.desc)}</b></p>${BIO[n]?`<p class="bio">${esc(BIO[n])}</p>`:''}
+   <div class="facts"><div><small>Yashagan davri</small><span>${esc(p.y)}</span></div><div><small>Sohasi</small><span>${esc(S[p.s]||'')}</span></div>
+   ${u?`<div><small>Umri</small><span>${esc(u)}</span></div>`:''}${p.k&&F[p.k]?`<div><small>Vatani (bugungi davlat)</small><span>${esc(nm(p.k))}</span></div>`:''}
+   ${st.length?`<div><small>Hayot yo'li</small><span>${st.length} bosqich</span></div>`:''}${st.length>1?`<div><small>Bosib o'tgan masofa*</small><span class="num">~${fmtA(kmOf(p))}</span></div>`:''}${p.b!=null?`<div><small>Davr</small><span>${esc(eraName(p.b))}</span></div>`:''}</div>
+   ${st.length?`<h3>Hayot yo'li</h3><ol class="mini">${st.map(w=>`<li style="--c:${tcol(w[5])}"><small>${esc(w[0])}</small> · <b>${esc(w[3])}</b> — ${esc(w[4])}</li>`).join('')}</ol>
+     <div class="row"><button class="btn" data-j="${esc(n)}">Hayot yo'lini xaritada ko'rish ▶</button></div>`:''}
+   ${z.length?`<h3>Zamondoshlari</h3><div class="chips">${z.map(q=>`<button data-person="${esc(q.n)}">${q.k&&F[q.k]?flag(q.k,''):''}${esc(q.n)}</button>`).join('')}</div>`:''}
+   ${chatHtml(p)}
+   ${SMP?`<h3>Tarjima</h3><div class="row" style="margin:0"><button class="btn ghost" data-tr="ru">Ruschaga</button><button class="btn ghost" data-tr="en">Inglizchaga</button></div><div class="trbox" id="trbox" hidden></div>`:''}
+   ${(window.SRC||{})[n]?`<h3>Asosiy tarixiy manbalar</h3><ul class="srcl">${window.SRC[n].map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+   <h3>Videolar va manbalar</h3>
+   ${isT?TM.video.map(([t,u2])=>`<a class="vid" href="${esc(u2)}" target="_blank" rel="noopener"><i aria-hidden="true"></i><span><b>${esc(t)}</b><small>YouTube'da ochiladi</small></span></a>`).join(''):''}
+   <a class="vid" href="https://www.youtube.com/results?search_query=${encodeURIComponent(n+' tarix')}" target="_blank" rel="noopener"><i aria-hidden="true"></i><span><b>YouTube: «${esc(n)}» haqidagi videolar</b><small>Qidiruv natijalari YouTube'da ochiladi</small></span></a>
+   ${wiki(n)}${upBtns(pkey(n))}
+   <p class="note">Videolar sayt ichida ochilmaydi: xavfsizlik qoidalari bo'yicha sahifa boshqa saytlarni o'z ichiga joylay olmaydi.${st.length>1?' * Masofa bosqichlar orasidagi to\'g\'ri chiziqlar bo\'yicha hisoblangan.':''}</p>
+   <div class="row">${shareBtn('s-'+slug(n))}</div>`;setHash('s-'+slug(n));
+  const av=panel.querySelector('.pc-head .ava');if(av&&av.tagName!=='IMG')av.style.setProperty('--c',SC[p.s]||'#555');
+  if(!keep)panel.scrollTop=0;syncSheet();
+}
+const eraName=y=>y<-3000?'Eng qadimgi davr':y<500?(y<0?'Miloddan avvalgi davr':'Antik davr'):y<1500?"O'rta asrlar":y<1800?'Yangi davr':'Eng yangi davr';
+
+// ---- Davlat ustida shaxslar rasmlari ----
+let faces=L.layerGroup().addTo(map),hFaces=L.layerGroup();
+function showFaces(k){
+  faces.clearLayers();const c=D[k];if(!c)return;const b=mainBounds(k);if(!b)return;
+  const ctr=k==='UZB'?L.latLng(45.3,63.2):b.getCenter();
+  const nw=narrow(),cw=nw?58:74,rh=nw?70:86;
+  const list=c.p.slice(0,nw?12:20),n=list.length,cols=nw?Math.min(n,5):(n>12?7:n>8?6:n>4?Math.ceil(n/2):n),rows=Math.ceil(n/cols);
+  list.forEach((p,i)=>{const r=Math.floor(i/cols),ci=i%cols,rc=Math.min(cols,n-r*cols),dx=(ci-(rc-1)/2)*cw,dy=nw?(r-(rows-1)/2)*rh:-(rows-r)*rh+10;
+    const html=`<div class="face" style="--d:${i*45}ms">${avatar(p)}<span>${esc(short(p[0]))}</span></div>`;
+    L.marker(ctr,{pane:'faces',icon:L.divIcon({className:'facei',html,iconSize:[74,84],iconAnchor:[37-dx,42-dy]}),title:p[0],riseOnHover:true}).on('click',()=>personOpen(p[0])).addTo(faces)});
+  L.marker(ctr,{pane:'faces',interactive:false,icon:L.divIcon({className:'stem',html:'<i></i>',iconSize:[14,14],iconAnchor:[7,7]})}).addTo(faces);
+}
+// ---- Tarixiy xaritada o'sha davr shaxslari ----
+let hList=[];
+function placeHist(){
+  hFaces.clearLayers();const z=map.getZoom(),placed=[],R=50;
+  for(const[p,w]of hList){const base=map.project([w[1],w[2]],z);let pt=base,k=0;
+    while(placed.some(q=>q.distanceTo(pt)<R)&&k<60){k++;const a=k*0.9,r=18+k*6;pt=base.add([Math.cos(a)*r,Math.sin(a)*r])}
+    placed.push(pt);const dx=pt.x-base.x,dy=pt.y-base.y;
+    L.marker([w[1],w[2]],{pane:'faces',icon:L.divIcon({className:'facei',html:`<div class="face hface">${avatar([p.n,p.y,p.s])}<span>${esc(short(p.n))}</span></div>`,iconSize:[60,64],iconAnchor:[30-dx,22-dy]}),title:p.n,riseOnHover:true}).on('click',()=>personOpen(p.n)).addTo(hFaces)}
+}
+map.on('zoomend',()=>{if(mode==='hist'&&hList.length)placeHist()});
+const SNAPY=y=>y==='now'?2026:y.startsWith('bc')?-(+y.slice(2)):+y;
+function bestStop(p,yr){const w=p.j.w;let best=w[0],bd=1e9;for(const x of w){const sy=stopY(x[0]);if(sy==null)continue;const dd=Math.abs(sy-yr);if(dd<bd){bd=dd;best=x}}return best}
+function drawHistPeople(i){
+  hFaces.clearLayers();const Y=HS.yillar,yr=SNAPY(Y[i].y),lo=i?Math.max((SNAPY(Y[i-1].y)+yr)/2,yr-75):-5000,hi=i<Y.length-1?Math.min((SNAPY(Y[i+1].y)+yr)/2,yr+75):3000;
+  const list=PEOPLE.filter(p=>p.j&&p.b!=null&&p.b<=hi&&(p.alive?2026:(p.d??p.b))>=lo);
+  hList=list.map(p=>[p,bestStop(p,yr)]);placeHist();
+  drawHistEvents(i?(SNAPY(Y[i-1].y)+yr)/2:-1e5,i<Y.length-1?(SNAPY(Y[i+1].y)+yr)/2:3000);setHash('tarix-'+Y[i].y);
+  hFaces.addTo(map);
+}
+$('#homeBtn').addEventListener('click',goHome);
+$('#aralBtn').addEventListener('click',()=>mode==='orol'?goHome():aralOpen());
+$('#demoBtn').addEventListener('click',tour);
+$('#scriptBtn').addEventListener('click',()=>setScript(!cyr));
+$('#closeBtn').addEventListener('click',()=>{panel.innerHTML='';sheet.classList.remove('full');syncSheet()});
+$('#gripBtn').addEventListener('click',()=>sheet.classList.toggle('full'));
+$('#helpBtn').addEventListener('click',()=>{home();syncSheet()});
+$('#welX').addEventListener('click',()=>$('#welcome').remove());
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetOpen()){panel.innerHTML='';syncSheet()}});
+
+// ---- Masofa (to'g'ri chiziqlar bo'yicha) ----
+const hav=(a,b)=>{const R=6371,r=Math.PI/180,dLa=(b[0]-a[0])*r,dLo=(b[1]-a[1])*r,x=Math.sin(dLa/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+const routeKm=pts=>{let s=0;for(let i=1;i<pts.length;i++)s+=hav(pts[i-1],pts[i]);return Math.round(s)};
+const kmOf=p=>p&&p.j?routeKm(p.j.w.map(w=>[w[1],w[2]])):0;
+const fmtKm=n=>fmt(Math.round(n/10)*10)+' km';
+
+// ---- Ulashiladigan havolalar (#nom) ----
+const ART_URL='https://claude.ai/artifact/3a29GPVCHPn4KD6u3ywT9k';
+const slug=s=>String(s).toLowerCase().replace(/[ʻ'’`]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+let curHash='';
+function setHash(h){curHash=h;try{if(location.hash.slice(1)!==h)history.replaceState(null,'','#'+h)}catch(e){try{location.hash=h}catch(_){}}}
+const SLUGP={};
+function route(h){
+  h=(h||'').replace(/^#/,'');if(!h||h===curHash)return;curHash=h;
+  if(h==='tarix'||h.startsWith('tarix-')){histOpen();const y=h.slice(6);const i=HS.yillar.findIndex(x=>x.y===y);if(i>=0)showHist(i);return}
+  if(h==='hayot-yollari'){journeysMenu();return}
+  if(h==='temur'){temurOpen();return}
+  if(h==='orol'){aralOpen();return}
+  if(h.startsWith('d-')){const k=h.slice(2).toUpperCase();if(F[k])selectCountry(k);return}
+  if(h.startsWith('v-')){const k=h.slice(2).toUpperCase();if(H[k])selectRegion(k);return}
+  if(h.startsWith('s-')){const p=SLUGP[h.slice(2)];if(p)personOpen(p.n);return}
+  if(h.startsWith('y-')){const p=SLUGP[h.slice(2)];if(p)journeyOpen(p.n);return}
+}
+window.addEventListener('hashchange',()=>route(location.hash));
+function shareBtn(h){return `<button class="lnk" data-share="${esc(h)}">Havolani nusxalash</button>`}
+async function copyShare(h,btn){const base=/claude/.test(location.hostname)||location.protocol==='file:'||!location.hostname?ART_URL:location.origin+location.pathname;const url=base+'#'+h;try{await navigator.clipboard.writeText(url);btn.textContent='Nusxalandi ✓'}catch(e){btn.textContent=url}}
+
+// ---- Sun'iy intellekt: suhbat va tarjima ----
+let SMP=null;const chats={};let chatCtl=null;
+(async function initSample(n=0){if(!(window.claude&&window.claude.use)){if(n<20)setTimeout(()=>initSample(n+1),500);return}
+  try{SMP=await claude.use('sample')}catch(e){SMP=null}if(SMP&&view.t==='person')personOpen(view.n,true)})();
+const sampleErr=c=>({not_granted:"Sun'iy intellektdan foydalanishga ruxsat berilmadi.",rate_limited:"Juda ko'p so'rov yuborildi — birozdan keyin urinib ko'ring.",refused:"Bu savolga javob berib bo'lmadi — boshqacha so'rang.",session_expired:"Qayta tizimga kiring.",sampling_disabled:"Bu hisobda sun'iy intellekt o'chirilgan."}[c]||"Javob olinmadi. Qaytadan urinib ko'ring.");
+function personCtx(p){const st=p.j?p.j.w.map(w=>`${w[0]} — ${w[3]}: ${w[4]}`).join('\n'):'';
+  return `Shaxs: ${p.n}\nYillar: ${p.y}\nSohasi: ${S[p.s]||''}\nVatani (bugungi davlat): ${p.k&&F[p.k]?nm(p.k):''}\nQisqa ta'rif: ${p.desc}\n${BIO[p.n]?'Batafsil: '+BIO[p.n]+'\n':''}${st?'Hayot yo\'li:\n'+st:''}`}
+function chatRules(p){const persona=p.b!=null&&p.b<1800;
+  return (persona?`Sen maktab o'quvchilari uchun tarix-geografiya saytidagi rolli suhbatdoshsan: quyidagi tarixiy shaxs nomidan, birinchi shaxsda, o'zbek tilida (lotin yozuvida) javob ber.`
+   :`Sen maktab o'quvchilari uchun tarix-geografiya saytidagi tarixchi-gidsan: quyidagi shaxs haqida uchinchi shaxsda, o'zbek tilida (lotin yozuvida) javob ber. Uning nomidan gapirma.`)+
+  ` Faqat ishonchli tarixiy faktlarga tayan; noma'lum yoki bahsli narsalarni ochiq ayt, hech narsani to'qima. Javob 120 so'zdan oshmasin, sodda va qiziqarli bo'lsin. Zamonaviy siyosat, zo'ravonlikni ulug'lash va mavzudan tashqari so'rovlarga xushmuomalalik bilan rad javobini ber va suhbatni tarixga qaytar.\n\nMa'lumot:\n${personCtx(p)}`}
+function chatHtml(p){if(!SMP)return '';const persona=p.b!=null&&p.b<1800,turns=chats[p.n]||[];
+  const qs=persona?["Bolaligingiz qayerda o'tgan?","Eng katta yutug'ingiz nima?","O'zbekiston bilan qanday bog'liqligingiz bor?"]:["U nima bilan mashhur?","Uning eng muhim ishi nima?","U qaysi davrda yashagan?"];
+  return `<h3>${persona?esc(p.n)+' bilan suhbat':esc(p.n)+' haqida so\'rang'}</h3>
+   <div class="chat" id="chat">${turns.map(t=>`<div class="msg ${t.role==='user'?'me':'ai'}">${esc(t.content)}</div>`).join('')}</div>
+   <div class="chips" id="chatq">${qs.map(q=>`<button data-ask="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+   <form class="askf" id="askf"><input id="askin" placeholder="Savolingizni yozing…" aria-label="Savol" autocomplete="off"><button class="btn" id="askb">So'rash</button></form>
+   <p class="note">Javoblarni sun'iy intellekt yozadi — bu tarixiy hujjat emas, ${persona?'shaxsning talqini':'qisqa izoh'}. Muhim faktlarni darslik bilan tekshiring.</p>`}
+async function ask(q){
+  const p=PBY[view.n];if(!p||!SMP||!q.trim())return;if(chatCtl){chatCtl.abort();chatCtl=null}
+  const turns=chats[p.n]=chats[p.n]||[];turns.push({role:'user',content:q.trim()});
+  const box=$('#chat');box.insertAdjacentHTML('beforeend',`<div class="msg me"></div><div class="msg ai">O'ylanmoqda…</div>`);
+  box.children[box.children.length-2].textContent=q.trim();const out=box.lastElementChild;out.scrollIntoView({block:'nearest'});
+  const b=$('#askb');b.textContent="To'xtatish";chatCtl=new AbortController();const ctl=chatCtl;
+  try{const {text}=await SMP([{role:'user',content:chatRules(p)},...turns.slice(-8)],{cache:false,signal:ctl.signal,onText:({text})=>{out.textContent=text}});
+    turns.push({role:'assistant',content:text});out.textContent=text}
+  catch(e){out.textContent=e.text||'';if(e.code!=='cancelled')out.insertAdjacentHTML('beforeend',`<em>${esc(sampleErr(e.code))}</em>`);turns.pop();if(e.code==='not_granted'||e.code==='sampling_disabled'){SMP=null}}
+  finally{if(chatCtl===ctl)chatCtl=null;const bb=$('#askb');if(bb)bb.textContent="So'rash"}
+}
+async function translateCard(lang,btn){
+  const p=PBY[view.n];if(!p||!SMP)return;const box=$('#trbox');box.hidden=false;box.textContent='Tarjima qilinmoqda…';btn.disabled=true;
+  const L2=lang==='ru'?'rus':'ingliz';
+  try{await SMP(`Quyidagi o'zbekcha matnni ${L2} tiliga aniq va ravon tarjima qil. Faqat tarjimani yoz, sarlavha va izohlarsiz.\n\n${personCtx(p)}`,{modelTier:'quick',onText:({text})=>{box.textContent=text}})}
+  catch(e){box.textContent=sampleErr(e.code);if(e.code==='not_granted')SMP=null}finally{btn.disabled=false}
+}
+document.addEventListener('submit',e=>{if(e.target.id==='askf'){e.preventDefault();const i=$('#askin');if(chatCtl){chatCtl.abort();return}const v=i.value;i.value='';ask(v)}});
+
+// ---- Orol dengizi: yillar bo'yicha ----
+let aralData=null,aralYears=null,aralLayer=L.layerGroup(),aralOld=null,aralLy=[],aralIdx=0;
+const mix=(a,b,t)=>{const h=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16));const A=h(a),B=h(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')};
+const ARAL=[
+ {y:1960,l:'1960',a:67500,t:"Orol — dunyodagi to'rtinchi eng katta ko'l. Suv sathi ~53,4 m, o'rtacha sho'rlik ~10 g/l."},
+ {y:1971,l:'1971',a:60200,t:"Amudaryo va Sirdaryo suvi paxta va sholi dalalariga burilgan. Sath 1960-yillarda yiliga ~20 sm, 1970-yillarda 50–60 sm tushgan."},
+ {y:1989,l:'1989',a:40000,t:"1987–1989-yillarda dengiz ikkiga bo'lindi: Kichik (Shimoliy) va Katta (Janubiy) Orol. Sath ~13 m pasaygan."},
+ {y:1993,l:'1993',a:35000,t:"Sun'iy yo'ldosh o'lchovlari: 1993–2000-yillarda sath yiliga ~0,6 m tushgan."},
+ {y:1998,l:'1998',a:28687,t:"Maydon 28 687 km² — Orol dunyo ko'llari orasida 8-o'ringa tushdi. Sho'rlik okeandagidan ham oshib bormoqda."},
+ {y:2000,l:'2000',a:22000,t:"Katta Orol g'arbiy (chuqur) va sharqiy (sayoz) havzalarga ajrala boshladi."},
+ {y:2004,l:'2004',a:17160,t:"Maydon 17 160 km². Sharqiy havza tez sayozlashmoqda. 2005-yil Ko'karal to'g'oni Kichik Orolni ajratdi."},
+ {y:2009,l:'2009',a:8409,t:"2009-yil sentabr: ~8 400 km² — 1960-yilgining atigi ~12 foizi. Sharqiy havza deyarli qurigan."},
+ {y:2014,l:'2014–bugun',a:6800,t:"2014-yilda sharqiy havza zamonaviy tarixda ilk bor butunlay qurib qoldi. Bugun asosan g'arbiy havza va to'g'on bilan saqlangan Kichik Orol qolgan."}
+];
+const fmtA=n=>fmt(n);
+function aralSet(i){i=Math.max(0,Math.min(ARAL.length-1,Math.round(i)));aralIdx=i;const d=ARAL[i];
+  aralLy.forEach((l,j)=>l.eachLayer(p=>{if(p._path){p._path.style.opacity=j===i?1:0;p._path.style.pointerEvents=j===i?"":"none"}}));
+  if(aralOld)aralOld.setStyle({fillColor:i===0?'#3f8fc4':'#e9d6a4',fillOpacity:i===0?0:.75});
+  const y=$('#ayl');if(y)y.textContent=d.l+(d.y===2014?'':'-yil');const c=$('#acap');if(c)c.textContent=d.t;
+  const v=$('#ar');if(v&&+v.value!==i)v.value=i;
+  const ar=$('#aarea');if(ar)ar.innerHTML=`<b>~${fmtA(d.a)} km²</b> · 1960-yilning ${Math.round(d.a/675)}%`;
+  document.querySelectorAll('#abars i').forEach((b,j)=>b.classList.toggle('on',j===i));}
+async function aralOpen(){
+  leaveModes();quizOff();sel=null;selReg=null;pins.clearLayers();showRegions(false);restyle();
+  mode='orol';view={t:'orol'};map.getContainer().classList.add('nolegend');$('#homeBtn').setAttribute('aria-pressed',false);$('#aralBtn').setAttribute('aria-pressed',true);
+  setHash('orol');panel.innerHTML='';
+  const dock=$('#dock');dock.hidden=false;
+  dock.innerHTML=`<div class="dk-top"><div class="yearbig" id="ayl">1960-yil</div><p id="acap">Orol dengizi 1960-yilda dunyodagi to'rtinchi eng katta ko'l edi.</p></div>
+   <div class="dk-row"><button class="btn" id="aplay">Ijro etish</button><div class="rng" style="flex:1;min-width:160px"><input type="range" id="ar" min="0" max="${ARAL.length-1}" step="1" value="0" aria-label="Orol dengizi yillar bo'yicha"><div class="ticks aticks">${ARAL.map(d=>`<span>${d.y===2014?'2014+':d.y}</span>`).join('')}</div></div><button class="btn ghost" data-aralinfo>Batafsil</button></div>
+   <div class="abars-wrap"><div id="abars" title="Maydon, km²">${ARAL.map((d,j)=>`<i data-ai="${j}" style="height:${Math.max(6,d.a/67500*100)}%" title="${d.l}: ~${fmtA(d.a)} km²"></i>`).join('')}</div><div><div id="aarea"></div><small class="anote">Oraliq yillardagi qirg'oq shakli maydon raqamlariga mos taxminiy model; 1960 va bugungi chiziqlar — Natural Earth.</small></div></div>`;
+  $('#ar').addEventListener('input',e=>{if(aralTimer){clearInterval(aralTimer);aralTimer=null;$('#aplay').textContent='Ijro etish'}aralSet(+e.target.value)});
+  $('#aplay').addEventListener('click',()=>animAral());
+  $('#abars').addEventListener('click',e=>{const b=e.target.closest('[data-ai]');if(b)aralSet(+b.dataset.ai)});
+  if(!aralData||!aralYears){try{[aralData,aralYears]=await Promise.all([getJSON('aral.json'),getJSON('aralyears.json')])}catch(e){$('#acap').textContent="Ma'lumotni yuklab bo'lmadi.";return}}
+  if(mode!=='orol')return;
+  aralLayer.clearLayers();aralLy=[];
+  const fc=k=>({type:'FeatureCollection',features:aralData.features.filter(f=>f.properties.k===k)});
+  aralOld=L.geoJSON(fc('old'),{pane:'regions',style:{color:'#b98a4f',weight:2,dashArray:'6 5',fillColor:'#e9d6a4',fillOpacity:0}}).bindTooltip("1960-yilgi qirg'oq chizig'i",{sticky:true,className:'tt'}).addTo(aralLayer);
+  ARAL.forEach(d=>{const f=aralYears.features.find(f=>f.properties.y===d.y);
+    aralLy.push(L.geoJSON(f,{pane:'regions',className:'aryr',style:{color:'#1d5fa8',weight:1.2,fillColor:'#2f7fc0',fillOpacity:.95}}).bindTooltip(`${d.l}: ~${fmtA(d.a)} km²${d.y===1960||d.y===2014?'':' (taxminiy shakl)'}`,{sticky:true,className:'tt'}).addTo(aralLayer))});
+  L.geoJSON(fc('river'),{pane:'regions',style:{color:'#2f7fc0',weight:2.5,opacity:.9},interactive:true}).bindTooltip(l=>l.feature.properties.n,{sticky:true,className:'tt'}).addTo(aralLayer);
+  const mk=(ll,t,txt,ik)=>L.marker(ll,{pane:'faces',icon:L.divIcon({className:'pin',html:`<span style="background:#8f4a2c;width:18px;height:18px"></span>`,iconSize:[18,18],iconAnchor:[9,9]}),title:t}).bindTooltip(esc(t),{permanent:true,direction:'right',className:'slabel',offset:[8,0]}).bindPopup(()=>`<div class="pop">${ill('a-'+hsh(t),ik)}<b>${esc(t)}</b><p>${esc(txt)}</p></div>`).addTo(aralLayer);
+  mk([43.77,59.02],"Mo'ynoq","Bir vaqtlar baliqchilik porti bo'lgan shahar; dengiz chekingach, qumda qolgan kemalar «kemalar qabristoni»ni hosil qildi.",'orol');
+  mk([46.08,60.9],"Ko'karal to'g'oni (2005)","Qozog'iston qurgan to'g'on Kichik Orolni Katta Oroldan ajratdi; Kichik Orolda suv sathi ko'tarilib, baliqchilik qisman tiklandi.",'suv');
+  mk([45.1,60.3],"Orolqum","Dengiz tubida paydo bo'lgan yangi cho'l; shamol bu yerdan tuz va changni uzoqlarga uchiradi. 2018-yildan bu yerda keng ko'lamli saksovul ekish ishlari olib borilmoqda.",'orol');
+  aralLayer.addTo(map);aralSet(0);
+  fb(aralOld.getBounds().pad(.12),{maxZoom:7.5});
+}
+let aralTimer=null;
+function animAral(){const b=$('#aplay');if(aralTimer){clearInterval(aralTimer);aralTimer=null;if(b)b.textContent='Ijro etish';return}
+  let i=aralIdx>=ARAL.length-1?-1:aralIdx;if(i<0)aralSet(0),i=0;if(b)b.textContent='To\'xtatish';
+  aralTimer=setInterval(()=>{i++;aralSet(i);if(i>=ARAL.length-1){clearInterval(aralTimer);aralTimer=null;const b=$('#aplay');if(b)b.textContent='Qayta ijro'}},1100)}
+function aralInfo(){view={t:'aral'};
+  panel.innerHTML=`<span class="ill hero">${window.ILL.svg('orol')}</span><h2>Orol dengizi fojiasi</h2>
+   <p class="bio">Orol dengizi Amudaryo va Sirdaryo suvlari bilan to'yinadigan, chiqib ketadigan oqimi bo'lmagan sho'r ko'l. 1960-yillardan bu daryolar suvi paxta va sholi dalalarini sug'orishga keng olina boshlagach, dengizga yetib keladigan suv keskin kamaydi va u qisqara boshladi.</p>
+   <div class="facts"><div><small>1960-yil</small><span class="num">~68 000 km²</span></div><div><small>Bugun (xaritadagi holat)</small><span class="num">~6 800 km²</span></div>
+   <div><small>O'sha paytda</small><span>Dunyodagi 4-katta ko'l</span></div><div><small>Ikki daryo</small><span>Amudaryo, Sirdaryo</span></div></div>
+   <h3>Asosiy bosqichlar</h3><ol class="mini">
+   <li style="--c:#1f5fb8"><small>1960-yillar</small> · Sug'orish uchun daryo suvlaridan foydalanish keskin oshdi; dengiz sathi pasaya boshladi.</li>
+   <li style="--c:#c98a12"><small>1980-yillar oxiri</small> · Dengiz Kichik (shimoliy) va Katta (janubiy) Orolga bo'linib ketdi.</li>
+   <li style="--c:#127c74"><small>2005</small> · Qozog'iston Ko'karal to'g'onini qurdi; Kichik Orolning sathi qisman tiklandi.</li>
+   <li style="--c:#c8372d"><small>2014</small> · Sun'iy yo'ldosh suratlarida Katta Orolning sharqiy havzasi butunlay qurib qolgani qayd etildi.</li>
+   <li style="--c:#1f9d55"><small>2021</small> · BMT Bosh Assambleyasi O'zbekiston tashabbusi bilan Orolbo'yini ekologik innovatsiyalar va texnologiyalar hududi deb e'lon qildi.</li></ol>
+   <h3>Oqibatlari</h3><p>Baliqchilik va kemachilik to'xtadi, dengiz tubidan ko'tarilgan tuz-chang bo'ronlari paydo bo'ldi, iqlim keskinlashdi, Orolbo'yi aholisi salomatligiga zarar yetdi.</p>
+   <p class="note">Maydonlar Natural Earth xaritalari asosida hisoblangan (1960-yilgi qirg'oq va XXI asrdagi holat); rasmiy manbalardagi raqamlar biroz farq qilishi mumkin.</p>
+   ${shareBtn('orol')}`;syncSheet();panel.scrollTop=0}
+
+// ---- Tarixiy xaritada O'zbekiston voqealari (yagona vaqt chizig'i) ----
+let hEvents=L.layerGroup();
+function drawHistEvents(lo,hi){hEvents.clearLayers();
+  for(const[iso,r]of Object.entries(H))r.e.forEach((e,idx)=>{if(e[5]<lo||e[5]>hi)return;const er=eraOf(e[5]);
+    L.circleMarker([e[3],e[4]],{pane:'silk',radius:7,color:'#fff',weight:2,fillColor:er.c,fillOpacity:1})
+     .bindPopup(()=>`<div class="pop">${ill(ekey(iso,e),window.EVILL[iso][idx])}<small style="color:${er.c}">${esc(e[0])} · ${esc(r.n)}</small><b>${esc(e[1])}</b><p>${esc(e[2])}</p></div>`).addTo(hEvents)});
+  hEvents.addTo(map)}
+
+// ---- Solishtirish: ikkinchi davr chegaralari ----
+let cmpOut=null,cmpIdx=-1;
+async function drawCompare(){if(cmpOut){map.removeLayer(cmpOut);cmpOut=null}if(cmpIdx<0||mode!=='hist')return;const y=HS.yillar[cmpIdx].y;
+  let gj;if(y==='now')gj=fcModern;else{try{gj=await loadY(y)}catch(e){return}}
+  if(mode!=='hist')return;cmpOut=L.geoJSON(gj,{pane:'silk',interactive:false,style:{fill:false,color:'#c8372d',weight:1.6,opacity:.9,dashArray:'5 4'}}).addTo(map)}
+
+// ---- Bugun tarixda ----
+function todayFacts(){const d=new Date(),m=d.getMonth()+1,day=d.getDate();
+  const doy=(mm,dd)=>Math.floor((Date.UTC(2001,mm-1,dd)-Date.UTC(2001,0,1))/864e5);const t=doy(m,day);
+  const list=(window.DATES||[]).map(x=>({x,dd:((doy(x[0],x[1])-t)+365)%365}));list.sort((a,b)=>a.dd-b.dd);
+  const today=list.filter(o=>o.dd===0).map(o=>o.x);return{today,next:list.find(o=>o.dd>0)}}
+const OY=['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentyabr','oktabr','noyabr','dekabr'];
+function todayHtml(){const {today,next}=todayFacts();
+  const item=x=>`<div class="did"><b>${x[1]}-${OY[x[0]-1]}, ${x[2]}-yil</b>${esc(x[3])}${x[4]?`<br><button data-goto="${esc(x[4])}">Xaritada ko'rish →</button>`:''}</div>`;
+  if(today.length)return `<h3>Bugun tarixda</h3>${today.map(item).join('')}`;
+  return next?`<h3>Yaqin kunlarda tarixda</h3><p class="meta">${next.dd} kundan keyin:</p>${item(next.x)}`:''}
+function gotoRef(r){if(r.startsWith('p:'))personOpen(r.slice(2));else if(r.startsWith('r:'))selectRegion(r.slice(2))}
+
+// ---- Avtomatik namoyish ----
+let tourOn=false;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function tourCap(t){const c=$('#tourcap');if(c){c.querySelector('span').textContent=t}}
+async function tour(){
+  if(tourOn){tourOn=false;return}tourOn=true;$('#demoBtn').textContent="To'xtatish";
+  document.body.insertAdjacentHTML('beforeend',`<div class="tourcap glass" id="tourcap" role="status"><i></i><span></span></div>`);
+  const W=async ms=>{const end=Date.now()+ms;while(Date.now()<end){if(!tourOn)throw 0;await sleep(150)}};
+  try{
+    goHome();await tourCap("Zamon Map — har bir joyning o‘z zamoni bor");await W(4000);
+    selectCountry('UZB');await tourCap("Davlatni bosing — uning mashhur shaxslari xaritada paydo bo'ladi");await W(6000);
+    selectRegion('UZ-SA');await tourCap("Viloyatni tanlang — tarixiy voqealar rasmlari va davr ranglari bilan");await W(2500);
+    const m=regPins[9];if(m){fc(m.getLatLng(),14);await W(1200);m.openPopup()}await W(4500);
+    personOpen("Mirzo Ulug'bek");await tourCap("Har bir shaxs — tarjimai hol, hayot yo'li, zamondoshlari va videolar");await W(6000);
+    histOpen();showHist(1);await tourCap("Tarixiy xarita: mil.av. 323-yil — Iskandar, Spitamen, Arastu o'z davrida");await W(7000);
+    showHist(11);await tourCap("1400-yil — Amir Temur davlati va o'sha davr allomalari");await W(6000);
+    temurOpen();await tourCap("Amir Temur hayot yo'li: yurishlar, janglar va bunyodkorlik");await W(2500);
+    $('#tplay')&&$('#tplay').click();await W(16000);stopT();
+    await aralOpen();await tourCap("Orol dengizi: 1960-yildan bugungacha");await W(1500);animAral();await W(10500);
+    journeysMenu();await tourCap(`${PEOPLE.filter(p=>p.j).length} ta shaxsning hayot yo'li — qidiring, tanlang, ijro eting`);await W(5000);
+    goHome();await tourCap("E'tiboringiz uchun rahmat!");await W(3000);
+  }catch(e){}
+  tourOn=false;stopT();const c=$('#tourcap');if(c)c.remove();$('#demoBtn').textContent='Namoyish';
+}
+
+// ---- Lotin / Кирилл ----
+let cyr=false;const orig=new WeakMap();
+function toCyr(s){
+  const V='aeiouAEIOUoʻ';let out='';
+  const map={a:'а',b:'б',d:'д',f:'ф',g:'г',h:'ҳ',i:'и',j:'ж',k:'к',l:'л',m:'м',n:'н',o:'о',p:'п',q:'қ',r:'р',s:'с',t:'т',u:'у',v:'в',x:'х',y:'й',z:'з',c:'к',w:'в'};
+  for(let i=0;i<s.length;i++){const c=s[i],lc=c.toLowerCase(),nx=s[i+1]||'',nl=nx.toLowerCase(),up=c!==lc,UP=w=>up?w.toUpperCase():w,isUpWord=up&&nx&&nx!==nl;
+    const ap=/[ʻ'’`]/.test(nx);
+    if(lc==='o'&&ap){out+=UP('ў');i++;continue}
+    if(lc==='g'&&ap){out+=UP('ғ');i++;continue}
+    if(lc==='s'&&nl==='h'){out+=UP('ш');i++;continue}
+    if(lc==='c'&&nl==='h'){out+=UP('ч');i++;continue}
+    if(lc==='t'&&nl==='s'){out+=UP('ц');i++;continue}
+    if(lc==='y'&&nl==='o'&&!/[ʻ'’`]/.test(s[i+2]||'')){out+=UP('ё');i++;continue}
+    if(lc==='y'&&nl==='u'){out+=UP('ю');i++;continue}
+    if(lc==='y'&&nl==='a'){out+=UP('я');i++;continue}
+    if(lc==='y'&&nl==='e'){out+=UP('е');i++;continue}
+    if(lc==='e'){const pv=s[i-1]||'';out+=UP(!pv||!/[a-zA-Zʻ'’`]/.test(pv)||/[aeiouAEIOU]/.test(pv)?'э':'е');continue}
+    if(/[ʻ'’`]/.test(c)&&/[a-zA-Z]/.test(s[i-1]||'')&&/[a-zA-Z]/.test(nx)){out+='ъ';continue}
+    out+=map[lc]?UP(map[lc]):c;
+  }
+  return out}
+const SKIP=new Set(['SCRIPT','STYLE','INPUT','TEXTAREA','OPTION','DATALIST']);
+function convNode(root){const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{let p=n.parentNode;while(p&&p!==document.body){if(SKIP.has(p.nodeName)||(p.classList&&p.classList.contains('leaflet-control-attribution')))return NodeFilter.FILTER_REJECT;p=p.parentNode}return /[A-Za-z]/.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_SKIP}});
+  const ns=[];while(tw.nextNode())ns.push(tw.currentNode);for(const n of ns){if(!orig.has(n))orig.set(n,n.nodeValue);n.nodeValue=toCyr(orig.get(n))}
+  if(root.querySelectorAll)for(const el of root.querySelectorAll('input[placeholder]')){if(el.id==='q')continue;if(!el.dataset.ph)el.dataset.ph=el.placeholder;el.placeholder=toCyr(el.dataset.ph)}}
+function revNode(root){const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);while(tw.nextNode()){const n=tw.currentNode;if(orig.has(n)){n.nodeValue=orig.get(n)}}for(const el of root.querySelectorAll('input[data-ph]'))el.placeholder=el.dataset.ph}
+const cyrObs=new MutationObserver(ms=>{if(!cyr)return;cyrObs.disconnect();for(const m of ms)for(const n of m.addedNodes){if(n.nodeType===3){if(/[A-Za-z]/.test(n.nodeValue)&&!SKIP.has(n.parentNode&&n.parentNode.nodeName)){orig.set(n,n.nodeValue);n.nodeValue=toCyr(n.nodeValue)}}else if(n.nodeType===1)convNode(n)}cyrObs.observe(document.body,{childList:true,subtree:true})});
+function setScript(on){cyr=on;$('#scriptBtn').textContent=on?'Lot':'Кир';$('#scriptBtn').setAttribute('aria-label',on?'Lotin yozuviga o\'tish':'Кирилл ёзувига ўтиш');
+  if(on){convNode(document.body);cyrObs.observe(document.body,{childList:true,subtree:true});$('#q').placeholder=toCyr('Davlat, viloyat yoki shaxs…')}
+  else{cyrObs.disconnect();revNode(document.body);$('#q').placeholder='Davlat, viloyat yoki shaxs…'}
+  try{localStorage.setItem('yozuv',on?'k':'l')}catch(e){}}
+
+PEOPLE.forEach(p=>{if(!SLUGP[slug(p.n)])SLUGP[slug(p.n)]=p});
+
+// ---- Hodisalar ----
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.share!=null)copyShare(d.share,b);
+  else if(d.ask)ask(d.ask);
+  else if(d.tr)translateCard(d.tr,b);
+  else if('aralinfo' in d)aralInfo();
+  else if(d.goto)gotoRef(d.goto);
+  else if(d.person)personOpen(d.person);
+  else if(d.c)selectCountry(d.c);
+  else if(d.r){map.closePopup();selectRegion(d.r)}
+  else if('home' in d)goHome();
+  else if('did' in d)showDid();
+  else if(d.e!=null){const m=regPins[+d.e];if(m){fc(m.getLatLng(),Math.max(map.getZoom(),14),{duration:.6});setTimeout(()=>m.openPopup(),650)}}
+  else if(d.j)journeyOpen(d.j);
+  else if('jmenu' in d)journeysMenu();
+  else if(d.jf){jFilter=d.jf;document.querySelectorAll('#jfs button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.jf===jFilter));renderJList()}
+  else if('temur' in d)temurOpen();
+  else if(d.hstep){stopHist();const n=Math.max(0,Math.min(HS.yillar.length-1,hIdx+ +d.hstep));showHist(n)}
+  else if(d.hfit!=null){const t=hTop[+d.hfit];if(t)fb(t[1].b,{maxZoom:5})}
+  else if(d.ts!=null){if(tTimer)stopT();const m=tPins[+d.ts];if(m){fc(m.getLatLng(),6);setTimeout(()=>m.openPopup(),850)}}
+  else if(d.era){eraOn.has(d.era)?eraOn.delete(d.era):eraOn.add(d.era);if(!eraOn.size)ERA.forEach(x=>eraOn.add(x.k));
+    document.querySelectorAll('#eras button').forEach(x=>x.setAttribute('aria-pressed',eraOn.has(x.dataset.era)));
+    selReg?drawRegionEvents():drawAllEvents()}
+  else if(d.cat){const box=b.parentElement;box.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+    curFilter=d.cat;$('#pl-'+box.dataset.pf).innerHTML=personList(curPeople,d.cat)}
+  else if(d.up){upKey=d.up;fileIn.value='';fileIn.click()}
+  else if(d.del)delPhoto(d.del);
+});
+map.on('popupopen',e=>{const b=e.popup.getElement().querySelector('button[data-r]');if(b)b.onclick=()=>{map.closePopup();selectRegion(b.dataset.r)}});
+$('#q').addEventListener('change',e=>{
+  const v=e.target.value.trim().toLowerCase();if(!v)return;
+  const r=Object.entries(H).find(([,x])=>x.n.toLowerCase()===v)||Object.entries(H).find(([,x])=>x.n.toLowerCase().startsWith(v));
+  const ks=Object.keys(F);const c=ks.find(k=>nm(k).toLowerCase()===v)||ks.find(k=>nm(k).toLowerCase().startsWith(v));
+  const pe=PEOPLE.find(x=>x.n.toLowerCase()===v);
+  if(pe&&!(c&&nm(c).toLowerCase()===v)&&!(r&&r[1].n.toLowerCase()===v))personOpen(pe.n);
+  else if(r&&(!c||r[1].n.toLowerCase()===v))selectRegion(r[0]);else if(c)selectCountry(c);
+  else{const pp=PEOPLE.find(x=>x.n.toLowerCase().includes(v));if(pp)personOpen(pp.n)}
+  e.target.value='';e.target.blur();
+});
+
+// ---- Fotosurat yuklash (jamoa a'zolari uchun; hamma ko'radi) ----
+let view={t:'home'},upKey=null;
+const fileIn=Object.assign(document.createElement('input'),{type:'file',accept:'image/*',hidden:true});document.body.appendChild(fileIn);
+const toast=(t,ms=3000)=>{let el=$('.toast');if(!el){el=document.createElement('div');el.className='toast';el.setAttribute('role','status');document.body.appendChild(el)}el.textContent=t;clearTimeout(el._t);if(ms)el._t=setTimeout(()=>el.remove(),ms)};
+function rerender(){
+  if(view.t==='region'&&selReg){drawRegionEvents();const pl=$('#pl-r');if(pl)pl.innerHTML=personList(curPeople,curFilter)}
+  else if(view.t==='country'){const pl=$('#pl-c');if(pl)pl.innerHTML=personList(curPeople,curFilter)}
+  else if(view.t==='person'){const st=panel.scrollTop;personOpen(view.n,true);panel.scrollTop=st}
+}
+async function shrink(file){const bm=await createImageBitmap(file);const sc=Math.min(1,1200/Math.max(bm.width,bm.height));
+  const cv=document.createElement('canvas');cv.width=Math.round(bm.width*sc);cv.height=Math.round(bm.height*sc);cv.getContext('2d').drawImage(bm,0,0,cv.width,cv.height);
+  return await new Promise(r=>cv.toBlob(r,'image/jpeg',.85))}
+fileIn.addEventListener('change',async()=>{const f=fileIn.files[0],k=upKey;if(!f||!k||!AS||!DB)return;
+  try{toast('Rasm yuklanmoqda…',0);const blob=await shrink(f);const a=await AS.upload(blob);
+    const old=PH[k];await DB.collection('rasmlar').doc(k).set({asset:a.id,at:Date.now()});PH={...PH,[k]:a.id};rerender();
+    if(old&&old!==a.id)AS.delete(old).catch(()=>{});toast("Rasm saqlandi — endi uni saytni ochgan hamma ko'radi.")}
+  catch(e){console.warn(e);toast("Rasmni yuklab bo'lmadi: "+(e&&e.code==='quota_exceeded'?"joy tugadi":"qaytadan urinib ko'ring"))}});
+async function delPhoto(k){if(!DB||!PH[k])return;const id=PH[k];try{await DB.collection('rasmlar').doc(k).delete();const n={...PH};delete n[k];PH=n;rerender();AS&&AS.delete(id).catch(()=>{});toast('Rasm olib tashlandi.')}catch(e){toast("Olib tashlab bo'lmadi.")}}
+(async function initPhotos(n=0){
+  if(!(window.claude&&window.claude.use)){if(n<20)setTimeout(()=>initPhotos(n+1),500);return}
+  try{const[db,as,us]=await Promise.all([claude.use('db'),claude.use('assets'),claude.use('user')]);DB=db;AS=as;
+    if(db)db.collection('rasmlar').onSnapshot(sn=>{const m={};for(const d of sn.docs){const v=d.data();if(v&&typeof v.asset==='string'&&/^[A-Za-z0-9_-]+$/.test(v.asset))m[d.id]=v.asset}PH=m;rerender()},e=>console.warn('rasmlar',e));
+    let ed=!!as;if(us&&us.canEdit){try{if(await us.canEdit()===false)ed=false}catch(e){}}
+    canUp=!!(db&&as&&ed);if(canUp)rerender();
+  }catch(e){console.warn(e)}
+})();
+
+// ---- Afsona (legend) ----
+const legend=L.control({position:'bottomleft'});
+legend.onAdd=()=>{const d=L.DomUtil.create('div','legend');const p=P();
+  d.innerHTML=`<i style="background:${p.data}"></i>Shaxslar haqida ma'lumot bor<br><i style="background:${p.land}"></i>Bayroq va faktlar<br><i style="background:#f2b134"></i>Tanlangan · <i style="background:${p.nb}"></i>qo'shni`;return d};
+legend.addTo(map);
+
+// ---- Ma'lumotlarni yuklash ----
+const getJSON=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u);return r.json()});
+Promise.all([getJSON('countries-50m.json'),getJSON('uzb-regions.json'),getJSON('facts.json')]).then(([topo,uzb,facts])=>{
+  F=facts;
+  const fc=topojson.feature(topo,topo.objects.countries);fcModern=fc;
+  fc.features=fc.features.filter(f=>f.properties.en!=='Antarctica'&&f.geometry);
+  const fixRing=r=>{let mn=180,mx=-180;for(const c of r){if(c[0]<mn)mn=c[0];if(c[0]>mx)mx=c[0]}if(mx-mn>180)for(const c of r)if(c[0]<0)c[0]+=360};
+  for(const f of fc.features){const g=f.geometry;(g.type==='Polygon'?[g.coordinates]:g.coordinates).forEach(pl=>pl.forEach(fixRing))}
+  world=L.geoJSON(fc,{style:countryStyle,onEachFeature:(f,l)=>{
+    const k=f.properties.k;(byKey[k]=byKey[k]||[]).push(l);
+    l.bindTooltip(()=>nm(k),{sticky:true,direction:'top',className:'tt',offset:[0,-6]});
+    l.on({mouseover:()=>{hover=k;(byKey[k]).forEach(x=>x.setStyle(countryStyle(x.feature)))},mouseout:()=>{hover=null;(byKey[k]).forEach(x=>x.setStyle(countryStyle(x.feature)))},
+      click:()=>selectCountry(k)});
+  }}).addTo(map);
+  regions=L.geoJSON(uzb,{style:regStyle,onEachFeature:(f,l)=>{
+    const iso=f.properties.iso,r=H[iso];
+    l.bindTooltip(r?r.n:iso,{sticky:true,direction:'top',className:'tt'});
+    l.on({mouseover:()=>{if(iso!==selReg&&!quizMark[iso])l.setStyle({fillColor:P().hov})},mouseout:()=>l.setStyle(regStyle(f)),
+      click:ev=>{L.DomEvent.stopPropagation(ev);selectRegion(iso)}});
+  }});
+  for(const[k,r]of Object.entries(H)){if(k==='UZ-TK')continue;
+    L.tooltip({permanent:true,direction:'center',className:'rlabel',interactive:false}).setLatLng(r.c).setContent(esc(k==='UZ-TO'?'Toshkent vil.':r.n.replace(/ viloyati| Respublikasi/,''))).addTo(labels)}
+  buildSilk();
+  $('#dl').innerHTML=[...Object.values(F).map(c=>c.uz),...Object.values(H).map(r=>r.n),...PEOPLE.map(p=>p.n)].map(s=>`<option value="${esc(s)}">`).join('');
+  $('#status').remove();
+  try{if(localStorage.getItem('yozuv')==='k')setScript(true)}catch(e){}
+  {const {today}=todayFacts();const w=$('#welcome');if(w&&today.length)w.insertAdjacentHTML('beforeend',`<div class="did" style="margin:10px 0 0"><b>Bugun tarixda · ${today[0][2]}-yil</b>${esc(today[0][3])}</div>`)}
+  route(location.hash);
+}).catch(err=>{console.error(err);$('#status').textContent="Xaritani yuklab bo'lmadi. Sahifani yangilang."});
+
+document.addEventListener('click',ev=>{const g=ev.target.closest('.gal-i');if(g){ev.preventDefault();ev.stopPropagation();const i=+g.dataset.e;const b=document.querySelector(`#ev${i} .ev`);if(b){b.click();document.getElementById('ev'+i)?.scrollIntoView({behavior:'smooth',block:'center'})}return}
+  const im=ev.target.closest('img[data-zoom]');if(!im)return;ev.preventDefault();ev.stopPropagation();
+  const d=document.createElement('div');d.className='lbx';d.setAttribute('role','dialog');d.innerHTML=`<img src="${im.src}" alt="${esc(im.alt)}">${im.alt?`<p>${esc(im.alt)}</p>`:''}`;
+  const close=()=>{d.remove();document.removeEventListener('keydown',k)};const k=e=>{if(e.key==='Escape')close()};d.addEventListener('click',close);document.addEventListener('keydown',k);document.body.appendChild(d)},true);
+}
+</script>
+</body>
+</html>
